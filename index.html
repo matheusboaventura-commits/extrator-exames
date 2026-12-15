@@ -122,7 +122,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <summary>Exames disponíveis</summary>
     <div class="list" id="list"></div>
   </details>
-  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 15/12 · v20</b></p>
+  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 15/12 · v21</b></p>
 </main>
 <div class="toast" id="toast">Copiado</div>
 
@@ -288,7 +288,8 @@ function rdParse(line,opt,GENL){
 /*PF*/
 function pfParse(raw){
   const T=raw.join('\n');if(!/SPIROMETRY|PROVA PULMONAR|ESPIROMETRIA/i.test(T)||!/FEV1|VEF1/i.test(T))return null;
-  const row=re=>{for(const l of raw){const m=re.exec(l);if(m){return l.slice(m.index+m[0].length).trim().split(/\s+/).filter(t=>/^[+-]?\d+(?:[.,]\d+)?$/.test(t))}}return null};
+  const row=re=>{for(let k=0;k<raw.length;k++){const l=raw[k];const m=re.exec(l);if(m){let t=l.slice(m.index+m[0].length).trim().split(/\s+/).filter(t=>/^[+-]?\d+(?:[.,]\d+)?$/.test(t));const nx=(raw[k+1]||'').trim();if(nx&&/^[+-]?\d[\d.,]*(\s+[+-]?\d[\d.,]*)*$/.test(nx))t=t.concat(nx.split(/\s+/));return t}}return null};
+  const POSTPCT=(()=>{const i=T.search(/SPIROMETRY/i);const h=i>0?T.slice(0,i):T;return (h.match(/%\s*Pred/gi)||[]).length>=2})();
   const VOL='\\((?:Pleth|He|N2)\\)';
   const fvc=row(/^\s*FVC\s*\(L\)/i),fev=row(/^\s*FEV1\s*\(L\)/i),rat=row(/^\s*FEV1\s*\/\s*FVC\s*\(%\)/i),
     tlc=row(new RegExp('^\\s*TLC\\s*'+VOL+'\\s*\\(L\\)','i')),rv=row(new RegExp('^\\s*RV\\s*'+VOL+'\\s*\\(L\\)','i')),
@@ -300,7 +301,7 @@ function pfParse(raw){
     for(const [lbl,t] of [['CVF',f],['VEF1',e]]){if(!t)continue;if(ok(t[2]))parts.push(lbl+' pr\u00e9-BD '+t[2]+(ok(t[3])?' ('+t[3]+'%)':''));if(ok(t[4]))parts.push(lbl+' p\u00f3s-BD '+t[4]+(ok(t[5])?' ('+t[5]+'%)':''))}
     if(sv&&ok(sv[2]))parts.push('CVL '+sv[2]+(ok(sv[3])?' ('+sv[3]+'%)':''));
   }else{
-  const SDL=/\bSD\s+LLN\b/i.test(T);const post=t=>{if(!t)return null;const n=t.length;if(n>=3&&/^[+-]/.test(t[n-1]))return {v:t[n-2],pct:null};if(SDL)return n>=6?{v:t[5],pct:null}:null;return n>=4?{v:t[3],pct:n>=5?t[4]:null}:null};
+  const SDL=/\bSD\s+LLN\b/i.test(T);const post=t=>{if(!t)return null;const n=t.length;if(POSTPCT&&n>=6&&/^[+-]/.test(t[n-1]))return {v:t[n-3],pct:t[n-2]};if(n>=3&&/^[+-]/.test(t[n-1]))return {v:t[n-2],pct:null};if(SDL)return n>=6?{v:t[5],pct:null}:null;return n>=4?{v:t[3],pct:n>=5?t[4]:null}:null};
   const num=x=>parseFloat(String(x).replace(',','.'));
   if(pp(rat,0))parts.push('VEF1/CVF pré-BD '+rat[0]+'%');{const p=post(rat);if(p)parts.push('VEF1/CVF pós-BD '+p.v+'%')}
   const two=(lbl,t)=>{if(!t||t.length<3)return;parts.push(lbl+' pré-BD '+t[0]+' ('+t[2]+'%)');const p=post(t);if(p){let pc=p.pct;if(pc==null&&t[1]&&num(t[1])>0)pc=String(Math.round(num(p.v)/num(t[1])*100));parts.push(lbl+' pós-BD '+p.v+(pc!=null?' ('+pc+'%)':''))}};
