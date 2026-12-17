@@ -122,7 +122,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <summary>Exames disponíveis</summary>
     <div class="list" id="list"></div>
   </details>
-  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 17/12 · v27</b></p>
+  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 17/12 · v28</b></p>
 </main>
 <div class="toast" id="toast">Copiado</div>
 
@@ -158,7 +158,7 @@ const SETSEC={TP:'TP',TTPa:'TTPA'};
 const EFPF=new Set(['EFP.Alb','EFP.A1','EFP.A2','EFP.B1','EFP.B2','EFP.Beta','EFP.Gama']);
 const DIFF=new Set(['Neut','Seg','Bast','Linf','LinfAt','Mono','Eos','Baso','Meta','Mielo','Promielo','Blast']);
 const TITER=new Set(['FAN','ANCA','ACA']);
-const SERO=[['CITOMEGALOVIRUS|\\bCMV\\b','CMV'],['TOXOPLASM','Toxo'],['RUBEOLA','Rubeola'],['EPSTEIN|\\bEBV\\b|MONONUCLEOSE','EBV'],['HEPATITE A\\b|\\bHAV\\b','HepA'],['VARICELA|ZOSTER','VZV'],['SARAMPO','Sarampo'],['CAXUMBA','Caxumba'],['HERPES','HSV'],['DENGUE','Dengue'],['CHIKUNGUNYA','Chik'],['ZIKA','Zika'],['CARDIOLIPINA','aCL'],['BETA[\\s-]?2[\\s-]?GLICOPROTEINA','aB2GP1'],['ANTI[\\s-]?HBC','AntiHBc'],['MYCOPLASMA','Mycoplasma'],['CHAGAS|TRYPANOSOMA','Chagas'],['HTLV','HTLV']].map(([r,k])=>[new RegExp(r),k]);
+const SERO=[['CITOMEGALOVIRUS|\\bCMV\\b','CMV'],['TOXOPLASM','Toxo'],['RUBEOLA','Rubeola'],['EPSTEIN|\\bEBV\\b|MONONUCLEOSE','EBV'],['HEPATITE A\\b|\\bHAV\\b','HepA'],['VARICELA|ZOSTER','VZV'],['SARAMPO','Sarampo'],['CAXUMBA','Caxumba'],['HERPES','HSV'],['DENGUE','Dengue'],['CHIKUNGUNYA','Chik'],['ZIKA','Zika'],['CARDIOLIPINA','aCL'],['BETA[\\s-]?2[\\s-]?GLICOPROTEINA|\\bB2[\\s-]?GLICOPROTEINA|\\bB2[\\s-]?GP[I1]\\b','aB2GP1'],['ANTI[\\s-]?HBC','AntiHBc'],['MYCOPLASMA','Mycoplasma'],['CHAGAS|TRYPANOSOMA','Chagas'],['HTLV','HTLV']].map(([r,k])=>[new RegExp(r),k]);
 const HDR=[[/^(HEMOGRAMA|ERITROGRAMA|PLAQUETOGRAMA|SERIE VERMELHA|SERIE BRANCA|LEUCOGRAMA|BIOQUIMICA)/,null],[/^ELETROFORESE\s+D[AE]S?\s+PROTEINAS/,'EFP'],[/^BILIRRUBINAS?\s*(,|$|SERICAS?|TOTAL\s+E\s+FRA)/,'BIL'],[/GASOMETRIA.*VENOS/,'GasoV'],[/GASOMETRIA/,'GasoA'],[/URINA\s*(TIPO|ROTINA|1\b|I\b)|ROTINA\s+DE\s+URINA|\bEAS\b|URINALISE|SUMARIO\s+DE\s+URINA|ELEMENTOS\s+ANORMAIS/,'U1']];
 const LABS=[[/FLEURY|\bA\+\s*MEDICINA/,'Fleury'],[/\bDASA\b|DELBONI|LAVOISIER|ALTA\s+(DIAGNOSTICOS|EXCELENCIA)|SERGIO\s+FRANCO|BRONSTEIN|EXAME\s+MEDICINA/,'DASA'],[/REDE\s*D.?\s*OR|LABS\s*D.?\s*OR|\bD.OR\b|SAO\s+LUIZ/,"Rede D'Or"]];
 const DATE_LBL=/DATA\s*(D[AEO]\s*)?COLETA|COLETADO\s*EM|COLETA\s*(EM|:)|DT\.?\s*(DE\s*)?COLETA|DATA\s*(D[OE]\s*)?(EXAME|ATENDIMENTO|ENTRADA|CADASTRO|PEDIDO)|ATENDIMENTO\s*:|ENTRADA\s*:|DATA\s*:/;
@@ -648,7 +648,7 @@ function parse(text,opt){
     if(v!=null&&sign&&/^\d/.test(v))v=sign+v;
     if(v!=null&&(hit.abbr in AUTOK)&&hit.abbr!=='FAN'){const qm=/^(NR|R|Neg|Pos|Indet)\b/.exec(v);if(qm){v=qm[1];for(let j=i+1;j<Math.min(L.length,i+12);j++){const n2=L[j];if(!n2)continue;if(DATE_LBL.test(n2)||isExam(n2))break;const vm=/^VALOR\s*:\s*([<>\u2264\u2265]?\s*\d+(?:[.,]\d+)?)/.exec(n2);if(vm){v+=' '+vm[1].replace(/\s+/g,'');used.add(j);break}}}}
     if(TITER.has(hit.abbr)){const [t,p]=titerExtra(i);if(v==null&&t)v='';if(v!=null){if(t&&!v.includes('1/'))v=(v+' '+t).trim();if(p)v+=' '+p}}
-    add(hit.abbr,hit.cat,v,n+' '+(lastJ>i?L.slice(i+1,lastJ+5).filter(Boolean).join(' '):''));lastJ=-1;
+    add(hit.abbr,hit.cat,v,n+' '+L.slice(i+1,(lastJ>i?lastJ:i)+5).filter(Boolean).join(' '));lastJ=-1;
   }
   {let nd=null;for(let k=res.length-1;k>=0;k--){if(res[k].date&&res[k].date!==opt.dflt)nd=res[k].date;else if(nd)res[k].date=nd}}
   if(RDX.length){res.unshift(...RDX);if(!lab)lab="Rede D'Or"}
