@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v31</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v32</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -389,9 +389,9 @@ function rdslPre(raw){
 function echoParse(raw){
   const nz=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
   const N=raw.map(nz);
-  const isEco=n=>/ECO(DOPPLER)?CARDIOGRAMA|ECOCARDIOGRAFIA/.test(n);
+  const isEco=n=>/ECO(DOPPLER)?CARDIOGRAMA|ECOCARDIOGRAFIA/.test(n)&&!/ECOCARDIOGRAMA (COMPATIVEL|DENTRO|NORMAL|SEM |COM ACHADOS|EVIDENC|MOSTRA|DEMONSTRA|EVIDENCIA)/.test(n);
   if(!N.some(isEco))return null;
-  const HDR=/^(PACS|RGHC|RG ?HC|NOME DO PACIENTE|NOME:|PACIENTE:|DATA DE NASCIMENTO|NASCIMENTO|IDADE|SEXO|DATA DO ATENDIMENTO|DATA DO EXAME|N. DO EXAME|NO DO EXAME|EXAME:|TIPO DE PACIENTE|LAUDO CRIADO|VERSAO|PAGINA|LAUDO ASSINADO|CO-?AUTOR|ASSINADO|MEDICO|CRM)/;
+  const HDR=/^(\*\S+\*|UNIDADE|DATA:|PROTOCOLO|DT\.? NASC|LAUDADO POR|ESTE LAUDO|PACS|RGHC|RG ?HC|NOME DO PACIENTE|NOME:|PACIENTE:|DATA DE NASCIMENTO|NASCIMENTO|IDADE|SEXO|DATA DO ATENDIMENTO|DATA DO EXAME|N. DO EXAME|NO DO EXAME|EXAME:|TIPO DE PACIENTE|LAUDO CRIADO|VERSAO|PAGINA|LAUDO ASSINADO|CO-?AUTOR|ASSINADO|MEDICO|CRM)/;
   const out=[],lines=[];let i=0;
   while(i<N.length){
     let s=-1;for(let j=i;j<N.length;j++)if(isEco(N[j])){s=j;break}
@@ -399,7 +399,7 @@ function echoParse(raw){
     let st=s;for(let k=0;k<10&&st>0&&(HDR.test(N[st-1])||!N[st-1]);k++)st--;
     let e=N.length-1;
     for(let j=s+1;j<N.length;j++){
-      const p=/PAGINA (\d+) ?DE ?(\d+)/.exec(N[j]);if(p&&p[1]===p[2]){e=j;break}
+      const p=/PAGINA (\d+) ?DE ?(\d+)/.exec(N[j]);if(p&&p[1]===p[2]){let k=j+1,nm=0;for(;k<N.length&&!isEco(N[k]);k++)if(/\d+(?:[.,]\d+)?\s*(MM|%|ML|G\/M|G\b)/.test(N[k]))nm++;if(nm>=3){j=k-1;e=j;if(k>=N.length)e=N.length-1;else{e=k-1;break}continue}e=j;break}
       if(/DATA\s*(D[AE]\s*)?COLETA|COLETADO EM/.test(N[j])){e=j-1;break}
     }
     for(let j=st;j<=e;j++)lines.push(j);
@@ -450,7 +450,7 @@ function echoOne(raw,N,HDR){
   const tipo=/TRANSESOFAGIC/.test(all)?'transesofágico':/ESTRESSE|DOBUTAMINA/.test(all)?'com estresse':'transtorácico';
   const HEAD=[['MEDIDAS','MEDIDAS( E CALCULOS)?'],['COMENT','COMENTARIOS|DESCRICAO'],['CAMARAS','CAMARAS CARDIACAS|CAVIDADES CARDIACAS'],['VENT','VENTRICULOS?'],['ATRIOS','ATRIOS'],['VALVAS','VALVAS( CARDIACAS)?'],['AORTA','AORTA|GRANDES VASOS'],['SEPTOS','SEPTOS'],['PERIC','PERICARDIO'],['OBS','OBSERVAC(AO|OES)'],['CONC','CONCLUS(AO|OES)']].map(([k,r])=>[k,new RegExp('^(?:'+r+')\\s*:?$'),new RegExp('^(?:'+r+')\\s*:\\s*(.+)$')]);
   const sec={};let cur='PRE';
-  N.forEach((n,i)=>{if(!n||HDR.test(n))return;let h=HEAD.find(x=>x[1].test(n));if(h&&cur==='MEDIDAS'&&/^(AORTA|ATRIOS|VENT|SEPTOS)$/.test(h[0]))h=null;if(h){cur=h[0];return}h=HEAD.find(x=>x[2].test(n));if(h){cur=h[0];const rr=raw[i].trim().replace(/^[^:]*:\s*/,'');(sec[cur]=sec[cur]||[]).push({n:h[2].exec(n)[1],r:rr});return}(sec[cur]=sec[cur]||[]).push({n,r:raw[i].trim()})});
+  N.forEach((n,i)=>{if(!n||HDR.test(n))return;let h=HEAD.find(x=>x[1].test(n));if(h&&cur==='MEDIDAS'&&/^(AORTA|ATRIOS|VENT|SEPTOS)$/.test(h[0]))h=null;if(h){cur=h[0];return}h=HEAD.find(x=>x[2].test(n)&&!/^[<>]?\d/.test(x[2].exec(n)[1]));if(h){cur=h[0];const rr=raw[i].trim().replace(/^[^:]*:\s*/,'');(sec[cur]=sec[cur]||[]).push({n:h[2].exec(n)[1],r:rr});return}(sec[cur]=sec[cur]||[]).push({n,r:raw[i].trim()})});
   const txt=k=>(sec[k]||[]).map(x=>x.n).join(' ');
   const meas=[];{let buf='',st='';const STR=/^(AORTA|VENTRICULO DIREITO|VENTRICULO ESQUERDO|ATRIO ESQUERDO|ATRIO DIREITO|ATRIOS|ARTERIA PULMONAR)$/;
    for(const x of (sec.MEDIDAS||[])){const n=x.n;if(/^MEDIDAS VALORES|^(ESTRUTURA|PARAMETRO|VALOR|VALORES|REFERENCIA|UNIDADE DE MEDIDA|VALORES DE REFERENCIA)$/.test(n))continue;
@@ -460,18 +460,19 @@ function echoOne(raw,N,HDR){
     buf=buf?buf+' '+n:n;if(/\d/.test(n)){meas.push(buf);buf=''}}}
   let M=[];for(const m of meas){const r=/^([^\d]+?)\s*([<>]?\d+(?:[.,]\d+)?)\s*(.*)$/.exec(m);if(r)M.push({l:r[1].trim(),v:r[2],u:r[3]})}
   const col=echoCols(N,HDR);if(col){M=col}
+  if(M.length<3){const P2=[];for(const n of N){const re=/([A-Z][A-Z0-9\/().%]*(?: [A-Z0-9\/().%]+){0,3})\s*:\s*([<>]?\d+(?:[.,]\d+)?)\s*(MM|%|ML\/M.?|ML|G\/M.?|G|CM|KG|M.|M\/S|MMHG)?(?![\d\/])/g;let x;while((x=re.exec(n))){const l=x[1].replace(/^((MM|CM|ML|G|KG|%|A|\d+([.,]\d+)?)\s+)+/,'').trim();if(l&&!/^(DATA|PROTOCOLO|ALTURA|PESO|CRM|PAGINA)/.test(l))P2.push({l,v:x[2].replace('.',','),u:x[3]||''})}}if(P2.length>=3)M=P2}
   const mget=re=>M.find(x=>re.test(x.l));const z0=v=>String(v).replace(/^0+(?=\d)/,'');const q=x=>x&&x.unsure?'?':'';
   const comments=['COMENT','CAMARAS','VENT','ATRIOS','VALVAS','AORTA','SEPTOS','PERIC','OBS','CONC','PRE'].map(txt).join(' ');
   const parts=[];
-  const fe=M.filter(x=>/FRACAO DE EJECAO/.test(x.l));const feS=fe.find(x=>/SIMPSON/.test(x.l))||fe[0];
+  const fe=M.filter(x=>/FRACAO DE EJECAO|^FEVE\b/.test(x.l));const feS=fe.find(x=>/SIMPSON/.test(x.l))||fe[0];
   let feV=feS&&feS.v;{const h=/(\d+(?:[.,]\d+)?)\s*%\s*\(\s*(SIMPSON|TEICHHOLZ)\s*\)\s*FRA[\u00c7C][\u00c3A]O DE EJE[\u00c7C][\u00c3A]O/i.exec(raw.join('\n'));if(h)feV=h[1]}if(!feV){const m=/FRACAO DE EJECAO[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*%/.exec(comments);if(m)feV=m[1]}
   if(feV)parts.push('FEVE '+z0(feV)+'%'+q(feS));
   const aes=M.filter(x=>/VOLUME (INDEXADO )?DO ATRIO ESQUERDO|VOLUME DO AE|VOL\.? AE/.test(x.l));const ae=aes.find(x=>/INDEX/.test(x.l)||/\/M/.test(x.u))||aes[0];
   if(!ae){const r=/VOLUME (INDEXADO )?D[OE] (ATRIO ESQUERDO|AE)[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*ML\/M/.exec(comments);if(r)parts.push('Vol AE '+r[3]+' ml/m²')}
   if(ae)parts.push('Vol AE '+z0(ae.v)+(/INDEX/.test(ae.l)||/\/M/.test(ae.u)?' ml/m²':'')+q(ae));
-  const sp=mget(/^SEPTO|SEPTO INTERVENTRICULAR/);if(sp)parts.push('Septo '+z0(sp.v)+q(sp));
-  const pp=mget(/PAREDE POSTERIOR|PAREDE (LATERAL INFERIOR|INFEROLATERAL|INFERO-?LATERAL)/);if(pp)parts.push('Parede posterior '+z0(pp.v)+q(pp));
-  const im=mget(/INDICE DE MASSA/);if(im)parts.push('Índice de massa '+z0(im.v)+q(im));
+  const sp=mget(/^SEPTO|SEPTO INTERVENTRICULAR|^EDSIV\b|^SIV$/);if(sp)parts.push('Septo '+z0(sp.v)+q(sp));
+  const pp=mget(/PAREDE POSTERIOR|PAREDE (LATERAL INFERIOR|INFEROLATERAL|INFERO-?LATERAL)|^EDPPVE?\b|^PP$/);if(pp)parts.push('Parede posterior '+z0(pp.v)+q(pp));
+  const im=mget(/INDICE DE MASSA|MASSA (DO )?VE ?\/ ?(ASC|SC)/);if(im)parts.push('Índice de massa '+z0(im.v)+q(im));
   const vt=txt('VENT')+' '+txt('CAMARAS')+' '+txt('COMENT')+' '+txt('PRE');
   const veS=(vt.match(/[^.]*(VENTRICULO ESQUERDO|\bVE\b)[^.]*\./g)||[]).join(' ')||vt;
   const G=w=>/DISCRET|LEVE/.test(w)?'discreta':/MODERAD/.test(w)?'moderada':/IMPORTANT|GRAVE|ACENTUAD/.test(w)?'importante':'';
@@ -485,9 +486,9 @@ function echoOne(raw,N,HDR){
   let m=/DISFUNCAO SISTOLICA (GLOBAL )?(DE GRAU |EM GRAU )?(DISCRETA|DISCRETO|LEVE|MODERADA|MODERADO|IMPORTANTE|GRAVE|ACENTUADA|ACENTUADO)/.exec(veS)||/FUNCAO SISTOLICA (GLOBAL )?(DISCRETAMENTE|LEVEMENTE|MODERADAMENTE|IMPORTANTEMENTE|ACENTUADAMENTE) (REDUZIDA|DEPRIMIDA|COMPROMETIDA|DIMINUIDA)/.exec(veS);
   if(m)func='com disfunção sistólica '+G(m[3]||m[2]);
   else if(/DISFUNCAO SISTOLICA/.test(veS))func='com disfunção sistólica';
-  else if(/FUNCAO SISTOLICA (GLOBAL )?(PRESERVADA|NORMAL|NORMAIS)/.test(veS))func='de função sistólica preservada';
+  else if(/(FUNCAO|DESEMPENHO) SISTOLIC[OA] (GLOBAL )?(PRESERVAD|NORMA|CONSERVAD)/.test(veS))func='de função sistólica preservada';
   let seg='';
-  if(/(NAO|SEM)[^.]{0,40}ALTERAC\w*[^.]{0,20}(MOBILIDADE|CONTRATILIDADE|MOTILIDADE|CONTRACAO)[^.]{0,15}SEGMENTAR|(MOBILIDADE|CONTRATILIDADE|CONTRACAO) SEGMENTAR (PRESERVADA|NORMAL|NORMAIS)/.test(veS))seg='sem alteração segmentar';
+  if(/(NAO|SEM)[^.]{0,40}ALTERAC\w*[^.]{0,20}(MOBILIDADE|CONTRATILIDADE|MOTILIDADE|CONTRACAO|CONTRATIL)[^.]{0,15}SEGMENTAR|(MOBILIDADE|CONTRATILIDADE|CONTRACAO) SEGMENTAR (PRESERVADA|NORMAL|NORMAIS)/.test(veS))seg='sem alteração segmentar';
   else if(/HIPOCINESIA|ACINESIA|DISCINESIA|ALTERAC\w* (DA|NA) (MOBILIDADE|CONTRATILIDADE) SEGMENTAR/.test(vt)){const s=(vt.match(/[^.]*(HIPOCINESIA|ACINESIA|DISCINESIA|SEGMENTAR)[^.]*/)||[''])[0].trim().toLowerCase();seg='alteração segmentar: '+s}
   let dia='';{const d=/DISFUNCAO DIASTOLICA (DE |DO )?(GRAU|TIPO) ?(I{1,3}|IV|\d)/.exec(vt);if(d)dia='disfunção diastólica grau '+d[3];else if(/DISFUNCAO DIASTOLICA/.test(vt)&&!/SEM DISFUNCAO DIASTOLICA/.test(vt))dia='disfunção diastólica'}
   if(geom||func||seg){parts.push(['VE'+(geom?' '+geom:'')+(func?' '+func:''),seg,dia].filter(Boolean).join(', '))}
