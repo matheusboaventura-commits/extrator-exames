@@ -122,7 +122,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <summary>Exames disponíveis</summary>
     <div class="list" id="list"></div>
   </details>
-  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 17/12 · v28</b></p>
+  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v29</b></p>
 </main>
 <div class="toast" id="toast">Copiado</div>
 
@@ -419,7 +419,7 @@ function echoOne(raw,N,HDR){
   const comments=['COMENT','CAMARAS','VENT','ATRIOS','VALVAS','AORTA','SEPTOS','PERIC','OBS','CONC','PRE'].map(txt).join(' ');
   const parts=[];
   const fe=M.filter(x=>/FRACAO DE EJECAO/.test(x.l));const feS=fe.find(x=>/SIMPSON/.test(x.l))||fe[0];
-  let feV=feS&&feS.v;if(!feV){const m=/FRACAO DE EJECAO[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*%/.exec(comments);if(m)feV=m[1]}
+  let feV=feS&&feS.v;{const h=/(\d+(?:[.,]\d+)?)\s*%\s*\(\s*(SIMPSON|TEICHHOLZ)\s*\)\s*FRA[\u00c7C][\u00c3A]O DE EJE[\u00c7C][\u00c3A]O/i.exec(raw.join('\n'));if(h)feV=h[1]}if(!feV){const m=/FRACAO DE EJECAO[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*%/.exec(comments);if(m)feV=m[1]}
   if(feV)parts.push('FEVE '+z0(feV)+'%'+q(feS));
   const aes=M.filter(x=>/VOLUME (INDEXADO )?DO ATRIO ESQUERDO|VOLUME DO AE|VOL\.? AE/.test(x.l));const ae=aes.find(x=>/INDEX/.test(x.l)||/\/M/.test(x.u))||aes[0];
   if(!ae){const r=/VOLUME (INDEXADO )?D[OE] (ATRIO ESQUERDO|AE)[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*ML\/M/.exec(comments);if(r)parts.push('Vol AE '+r[3]+' ml/m²')}
