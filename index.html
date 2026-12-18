@@ -7,74 +7,116 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: clínico, direto, ferramenta de plantão — nada decorativo.
-   IDEA: a estante de tubos de coleta: cada categoria leva a cor da tampa do tubo.
-   PICTURE: a própria ferramenta — colar à esquerda, resultado compacto à direita.
-   COLOUR and TYPE: branco, tinta #14202a, tampas (lilás, amarelo, azul, vermelho) só como marcadores; IBM Plex Sans + Plex Mono no resultado.
-   LAYOUT: duas colunas acima de 900px, empilhado abaixo; tabela por data embaixo. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f161c);--ink:light-dark(#14202a,#e6edf2);--mute:light-dark(#5b6873,#93a1ad);--line:light-dark(#dde3e8,#25313b);--panel:light-dark(#f6f8fa,#151f27);--acc:light-dark(#c8342b,#ff6b5e);--accInk:#fff}
+/* Layout em coluna única: laudo → barra de ações → resultado. Cabeçalho em faixa azul; cartões brancos.
+   Destaque de alterados: vermelho = acima do VR, azul = abaixo do VR. Gráficos em pequenos múltiplos. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0d141b);--card:light-dark(#ffffff,#141e27);--ink:light-dark(#13202c,#e6edf3);--mute:light-dark(#5d6b78,#94a3b1);--line:light-dark(#dfe5ec,#25323e);--panel:light-dark(#f6f8fb,#101820);--brand:light-dark(#1f5fd1,#5b93f5);--brand2:light-dark(#1a4fb0,#3f7ae6);--brandInk:#fff;--hi:light-dark(#fde2e1,#4a1d1d);--hiInk:light-dark(#a3221b,#ff9c93);--lo:light-dark(#dde9fd,#16304f);--loInk:light-dark(#1d4fa3,#8fb8ff);--acc:var(--brand);--accInk:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
-h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
-h2{font-size:17px;margin:0 0 10px;font-weight:600}
-.lead{color:var(--mute);margin:0 0 4px;max-width:70ch}
-.caps{display:flex;gap:6px;margin:14px 0 0;flex-wrap:wrap}
-.cap{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
-.cap i{width:14px;height:9px;border-radius:3px 3px 1px 1px;display:inline-block}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-textarea{width:100%;min-height:340px;font:14px/1.45 "IBM Plex Mono",ui-monospace,monospace;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);resize:vertical}
-textarea:focus,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin:14px 0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(12px,3vw,28px) clamp(10px,3vw,20px) 28px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(16,32,48,.06),0 8px 24px rgba(16,32,48,.06)}
+.top{background:linear-gradient(135deg,var(--brand),var(--brand2));color:var(--brandInk);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+.top h1 svg{width:22px;height:22px}
+.top p{margin:0;font-size:13px;opacity:.9}
+.body{padding:14px 16px 16px;display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.cardh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;flex-wrap:wrap}
+.cardh h2{font-size:15px;margin:0;font-weight:600;display:flex;align-items:center;gap:8px}
+.badge{font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--mute);background:var(--panel)}
+textarea{display:block;width:calc(100% - 24px);margin:0 12px 12px;min-height:150px;font:13.5px/1.45 "IBM Plex Mono",ui-monospace,monospace;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);resize:vertical}
+textarea:focus,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px}
+.bar .sp{flex:1}
+button{font:inherit;font-size:14px;font-weight:500;min-height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+button svg{width:16px;height:16px;flex:none}
+button.pri{background:var(--brand);border-color:var(--brand);color:var(--brandInk)}
+button.on{background:var(--brand);border-color:var(--brand);color:var(--brandInk)}
+button.ghost{color:var(--mute)}
+button:hover{filter:brightness(.97)}
+.optsWrap{position:relative}
+.optsWrap>summary{list-style:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:14px;font-weight:500}
+.optsWrap>summary::-webkit-details-marker{display:none}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 18px;padding:12px;border-top:1px solid var(--line)}
 fieldset{border:0;padding:0;margin:0}
-legend{font-size:13px;font-weight:600;margin-bottom:6px}
+legend{font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--mute)}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0}
-.seg span{display:block;padding:9px 12px;font-size:14px;cursor:pointer;min-height:40px}
-.seg input:checked+span{background:var(--ink);color:var(--bg)}
-.seg input:focus-visible+span{outline:2px solid var(--acc);outline-offset:-2px}
-input[type=date]{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:42px}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
-button:hover{filter:brightness(.96)}
-.out{border:1px solid var(--line);border-radius:8px;background:var(--panel);min-height:340px;display:flex;flex-direction:column}
-.outbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.outbar b{font-size:14px}.det{font-size:13px;color:var(--mute)}
-pre{margin:0;padding:14px;font:14px/1.6 "IBM Plex Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
-.empty{color:var(--mute);font-family:"IBM Plex Sans",sans-serif}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;font-size:14px;width:max-content;min-width:100%}
+.seg span{display:block;padding:7px 11px;font-size:13.5px;cursor:pointer}
+.seg input:checked+span{background:var(--brand);color:var(--brandInk)}
+.seg input:focus-visible+span{outline:2px solid var(--brand);outline-offset:-2px}
+input[type=date]{font:inherit;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:38px}
+.det{font-size:12.5px;color:var(--mute);font-weight:400}
+pre{margin:0;padding:14px;min-height:140px;font:13.5px/1.75 "IBM Plex Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-top:1px solid var(--line)}
+pre .hl{border-radius:4px;padding:1px 4px;font-weight:600}
+pre .hi,td.hi{background:var(--hi);color:var(--hiInk)}
+pre .lo,td.lo{background:var(--lo);color:var(--loInk)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 12px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
+.legend span.hl{border-radius:4px;padding:0 5px;font:600 12px "IBM Plex Mono",monospace;margin-right:5px}
+.legend .hi{background:var(--hi);color:var(--hiInk)}.legend .lo{background:var(--lo);color:var(--loInk)}
+.empty{color:var(--mute);font-family:"IBM Plex Sans",sans-serif;display:block;text-align:center;padding:40px 10px}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:13.5px;width:max-content;min-width:100%}
 th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+td.hi,td.lo{font-weight:600}
 thead th{font-weight:600;border-bottom:2px solid var(--ink)}
-tr.cat td{font-weight:600;text-align:left;padding-top:14px;font-size:13px}
-tr.cat i{width:14px;height:9px;border-radius:3px 3px 1px 1px;display:inline-block;margin-right:8px;vertical-align:middle}
-details{border-top:1px solid var(--line);padding:12px 0}
-summary{cursor:pointer;font-weight:600;min-height:32px}
-.unk{font:13px/1.5 "IBM Plex Mono",monospace;color:var(--mute);white-space:pre-wrap;margin:8px 0 0}
-.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px;font-size:14px}
+tr.cat td{font-weight:600;text-align:left;padding-top:14px;font-size:12.5px}
+tr.cat i,.cap i{width:14px;height:9px;border-radius:3px 3px 1px 1px;display:inline-block;margin-right:8px;vertical-align:middle}
+.gsel{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.gsel label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;background:var(--card)}
+.gsel label.alt{border-color:var(--hiInk)}
+.gsel input{accent-color:var(--brand)}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;padding:12px;border-top:1px solid var(--line)}
+.chart{border:1px solid var(--line);border-radius:10px;padding:8px 10px 4px;background:var(--card)}
+.chart h3{margin:0 0 2px;font-size:13.5px;display:flex;justify-content:space-between;gap:6px}
+.chart h3 span{font-weight:400;color:var(--mute);font-size:12px}
+.chart svg{width:100%;height:auto;display:block}
+.chart .ax{stroke:var(--line)}.chart .band{fill:light-dark(#e3f4e8,#14301f)}
+.chart .ln{fill:none;stroke:var(--brand);stroke-width:2}
+.chart text{font:10.5px "IBM Plex Sans",sans-serif;fill:var(--mute)}
+.chart .pt{fill:var(--card);stroke:var(--brand);stroke-width:2}
+.chart .pt.hi{fill:var(--hiInk);stroke:var(--hiInk)}.chart .pt.lo{fill:var(--loInk);stroke:var(--loInk)}
+.chart text.vl{fill:var(--ink);font-weight:600}
+details.more{border-top:1px solid var(--line);padding:10px 12px}
+details.more summary{cursor:pointer;font-weight:600;font-size:14px}
+.unk{font:12.5px/1.5 "IBM Plex Mono",monospace;color:var(--mute);white-space:pre-wrap;margin:8px 0 0}
+.caps{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+.cap{display:inline-flex;align-items:center;font-size:12.5px;color:var(--mute)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px;font-size:13.5px}
 .list p{margin:0}.list b{display:flex;align-items:center;gap:8px}
-.note{font-size:13px;color:var(--mute);margin-top:8px}
+.note{font-size:12.5px;color:var(--mute);margin:12px 0 0;text-align:center}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
-<main class="band">
-  <h1>Extrator de exames</h1>
-  <p class="lead">Para laudos da DASA (Delboni, Lavoisier, Alta), Fleury (a+) e Rede D'Or. Abra o laudo no portal ou no PDF, Ctrl + A, Ctrl + C e cole abaixo — pode colar vários laudos de datas diferentes de uma vez.</p>
-  <div class="caps" id="caps"></div>
+<div class="wrap">
+<main class="app">
+  <header class="top">
+    <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Extrator de exames</h1>
+    <p>DASA · Fleury · Rede D'Or · HC/InCor</p>
+  </header>
+  <div class="body">
+    <section class="card">
+      <div class="cardh"><h2><label for="inp">Laudo</label> <span class="det" id="det"></span></h2><button class="ghost" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpar</button></div>
+      <textarea id="inp" spellcheck="false" placeholder="No portal ou no PDF do laudo: Ctrl + A e Ctrl + C. Depois Ctrl + V aqui — pode colar vários laudos de datas diferentes."></textarea>
+    </section>
 
-  <div class="grid">
-    <section>
-      <h2><label for="inp">Dados copiados</label></h2>
-      <textarea id="inp" spellcheck="false" placeholder="Cole aqui o texto do laudo…"></textarea>
-      <div class="opts">
+    <section class="card">
+      <div class="bar">
+        <button class="pri" id="bComp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Compactar</button>
+        <button id="bCat">Por categoria</button>
+        <button id="bTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Tabela</button>
+        <button id="bGraph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Gráfico</button>
+        <span class="sp"></span>
+        <button class="ghost" id="bEx">Exemplo</button>
+        <details class="optsWrap"><summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Opções</summary></details>
+      </div>
+      <div class="opts" id="opts" hidden>
         <fieldset><legend>Formato da data</legend><div class="seg">
           <label><input type="radio" name="df" value="d"><span>dd/MM</span></label>
           <label><input type="radio" name="df" value="y" checked><span>dd/MM/yy</span></label>
@@ -92,38 +134,41 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
         <fieldset><legend><label for="dflt">Data quando o laudo não traz coleta</label></legend>
           <input type="date" id="dflt"></fieldset>
       </div>
-      <div class="btns">
-        <button class="pri" id="bComp">Compactar</button>
-        <button id="bCat">Categorizar exames</button>
-        <button id="bTab">Gerar tabela</button>
-        <button id="bEx">Carregar exemplo</button>
-        <button id="bClr">Limpar</button>
-      </div>
     </section>
 
-    <section class="out" aria-live="polite">
-      <div class="outbar"><div><b id="outT">Resultado</b> <span class="det" id="det"></span></div><button id="bCopy">Copiar</button></div>
+    <section class="card" aria-live="polite">
+      <div class="cardh"><h2 id="outT">Resultado compactado</h2><button class="pri" id="bCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copiar</button></div>
       <pre id="out"><span class="empty">O resultado compactado aparece aqui.</span></pre>
+      <div class="legend" id="legend" hidden><span><span class="hl hi">valor</span>acima do VR</span><span><span class="hl lo">valor</span>abaixo do VR</span><span>O destaque usa a referência impressa no laudo; confira os casos limítrofes.</span></div>
+    </section>
+
+    <section class="card" id="graphWrap" hidden>
+      <div class="cardh"><h2>Evolução</h2><span class="det">Marque os exames; a faixa verde é o valor de referência do laudo.</span></div>
+      <div class="gsel" id="gSel"></div>
+      <div class="charts" id="gCharts"></div>
+    </section>
+
+    <section class="card" id="tabWrap" style="display:none">
+      <div class="cardh"><h2>Tabela por data</h2><button id="bCopyT">Copiar tabela (cola no Excel)</button></div>
+      <div class="scroll"><table id="tab"></table></div>
+    </section>
+
+    <section class="card">
+      <details class="more" id="unkWrap" style="display:none">
+        <summary id="unkT">Linhas com números que não reconheci</summary>
+        <p class="note" style="text-align:left">Se algum exame importante aparece aqui, me mande a linha para eu incluir o nome no dicionário.</p>
+        <div class="unk" id="unk"></div>
+      </details>
+      <details class="more">
+        <summary>Exames disponíveis</summary>
+        <div class="caps" id="caps"></div>
+        <div class="list" id="list"></div>
+      </details>
     </section>
   </div>
-
-  <section id="tabWrap" style="margin-top:26px;display:none">
-    <div class="outbar" style="border:0;padding-left:0"><h2 style="margin:0">Tabela por data</h2><button id="bCopyT">Copiar tabela (cola no Excel)</button></div>
-    <div class="scroll"><table id="tab"></table></div>
-  </section>
-
-  <details id="unkWrap" style="margin-top:22px;display:none">
-    <summary id="unkT">Linhas com números que não reconheci</summary>
-    <p class="note">Se algum exame importante aparece aqui, me mande a linha para eu incluir o nome no dicionário.</p>
-    <div class="unk" id="unk"></div>
-  </details>
-
-  <details>
-    <summary>Exames disponíveis</summary>
-    <div class="list" id="list"></div>
-  </details>
-  <p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v30</b></p>
 </main>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v31</b></p>
+</div>
 <div class="toast" id="toast">Copiado</div>
 
 <script>
@@ -654,7 +699,7 @@ function parse(text,opt){
       if(pos&&tit){v=(hit.abbr==='VDRL'?'R':'Pos')+' '+tit;for(let j=i+1;j<Math.min(L.length,i+25);j++){if(DATE_LBL.test(L[j]))break;used.add(j)}}}
     if(v!=null&&(hit.abbr in AUTOK)&&hit.abbr!=='FAN'&&!/\b1\//.test(v)){const qm=/^(NR|R|Neg|Pos|Indet)\b/.exec(v);if(qm){v=qm[1];for(let j=i+1;j<Math.min(L.length,i+12);j++){const n2=L[j];if(!n2)continue;if(DATE_LBL.test(n2)||isExam(n2))break;const vm=/^VALOR\s*:\s*([<>\u2264\u2265]?\s*\d+(?:[.,]\d+)?)/.exec(n2);if(vm){v+=' '+vm[1].replace(/\s+/g,'');used.add(j);break}}}}
     if(TITER.has(hit.abbr)){const [t,p]=titerExtra(i);if(v==null&&t)v='';if(v!=null){if(t&&!v.includes('1/'))v=(v+' '+t).trim();if(p)v+=' '+p}}
-    add(hit.abbr,hit.cat,v,n+' '+L.slice(i+1,(lastJ>i?lastJ:i)+5).filter(Boolean).join(' '));lastJ=-1;
+    add(hit.abbr,hit.cat,v,n+' '+L.slice(i+1,(lastJ>i?lastJ:i)+5).filter(Boolean).join(' '));{const lr=res[res.length-1];if(lr&&lr.abbr===hit.abbr&&!lr.ctx){const cx=[n];for(let j=i+1;j<Math.min(L.length,i+14);j++){const q=L[j];if(!q)continue;if(DATE_LBL.test(q)||isExam(q)||(/^[A-Z][A-Z0-9 .()\/-]{1,40}?\s*:?\s*\*?\s*-?\d/.test(q)&&!/^(HOMEM|HOMENS|MULHER|MULHERES|ADULTO|ADULTOS|CRIANCA|CRIANCAS|ATE|DE|ACIMA|ABAIXO|INFERIOR|SUPERIOR|MAIOR|MAIORES|MENOR|MENORES|VALOR|VALORES|NORMAL|DESEJAVEL|OTIMO|LIMITROFE|ALTO|MUITO|BAIXO|DEFICIENTE|INSUFICIENTE|SUFICIENTE|PACIENTE|RISCO|FEM|MASC|INDIVIDUO|VR|IDADE|GESTANTE|PRIMEIRO|SEGUNDO|TERCEIRO|ENTRE|IGUAL|RECEM|NAO|REAGENTE|NEGATIVO|POSITIVO|INTERMEDIARIO|AMOSTRA|EM |COM |SEM |PARA |NIVEIS|FASE|POS|PRE)\b/.test(q))||/^(NOVOS? |NOVA |MUDANCA|NOTA|OBS|REFERENCIAS?\b|REF\.|LIBERAD|ASSINAD|EXAME LIBERADO|RECEBIDO)/.test(q))break;if(/^(METODO|RESULTADO|MATERIAL|VALOR(ES)? DE REFERENCIA)\b/.test(q)&&!/\d/.test(q.replace(/^\D*/,'').slice(0,1)))continue;cx.push(q)}lr.ctx=cx}}lastJ=-1;
   }
   {let nd=null;for(let k=res.length-1;k>=0;k--){if(res[k].date&&res[k].date!==opt.dflt)nd=res[k].date;else if(nd)res[k].date=nd}}
   if(RDX.length){res.unshift(...RDX);if(!lab)lab="Rede D'Or"}
@@ -692,7 +737,7 @@ function run(){
   const u=p.unk.slice(0,80);$('unkWrap').style.display=u.length?'':'none';$('unkT').textContent=`Linhas com números que não reconheci (${u.length})`;$('unk').textContent=u.join('\n');
   last={p,groups,keys,f,sortI};return last;
 }
-function show(txt,title){$('outT').textContent=title;const o=$('out');if(!txt){o.innerHTML='<span class="empty">Nenhum exame reconhecido. Veja as linhas não reconhecidas abaixo.</span>';return}o.textContent=txt}
+function show(txt,title,html){$('outT').textContent=title;const o=$('out');$('legend').hidden=!(html&&/class="hl /.test(html));if(!txt){o.innerHTML='<span class="empty">Nenhum exame reconhecido. Veja as linhas não reconhecidas abaixo.</span>';return}if(html)o.innerHTML=html;else o.textContent=txt}
 const AUTO={FAN:'FAN',AntiDNA:'Anti-dsDNA',AntiSm:'Anti-Sm',AntiRNP:'Anti-RNP',AntiRNPSm:'Anti-RNP/Sm',AntiRo:'Anti-Ro',AntiLa:'Anti-La',AL:'Anticoagulante lúpico','aCL.IgM':'IgM anticardiolipina','aCL.IgG':'IgG anticardiolipina','aB2GP1.IgM':'IgM anti-β2GP1','aB2GP1.IgG':'IgG anti-β2GP1',AntiScl70:'Anti-Scl 70',AntiJo1:'Anti-Jo-1',ACA:'Anticentrômero',ANCA:'ANCA',MPO:'Anti-MPO',PR3:'Anti-PR3',AntiCCP:'Anti-CCP',FR:'Fator reumatoide'};
 const AORD=Object.keys(AUTO);
 function aClass(x){const v=String(x.v).trim();
@@ -733,12 +778,12 @@ function seroLine(items){
     return sName(x.abbr)+(st?' '+st:'')+(val&&/\d/.test(val)&&st!=='não reagente'&&st!=='negativo'?' ('+val+')':'')+(st?'':' '+v+' (?)')})}
 const fmtY=d=>d?pad(d.d)+'/'+pad(d.m)+'/'+d.y:'s/d';
 function compact(){const r=run();if(!r)return;
-  const ls=[],al=[],sl=[];for(const k of r.keys){const g=r.groups.get(k);const all=r.sortI([...g.items.values()]);const isS=x=>!(x.abbr in AUTO)&&x.cat==='Sorologias e infecção';const labs=all.filter(x=>!(x.abbr in AUTO)&&!isS(x)),au=all.filter(x=>x.abbr in AUTO),se=all.filter(x=>isS(x)&&x.abbr!=='IGRA'),ig=all.filter(x=>x.abbr==='IGRA');
-    if(labs.length)ls.push('- ('+fmt(g.d,r.f)+'): '+labs.map(x=>x.abbr+' '+String(x.v).replace(/^TXT:/,'')).join(' | '));if(se.length)sl.push('- Sorologias ('+fmtY(g.d)+'): '+seroLine(se).join(' | ')+'.');if(ig.length)sl.push('- IGRA ('+fmtY(g.d)+'): '+seroLine(ig)[0].replace(/^IGRA \(QuantiFERON\)\s*/,'')+'.');if(au.length)al.push('- ('+fmtY(g.d)+'): '+autoLine(au).join(' | ')+'.')}
+  const ls=[],al=[],sl=[],hm=new Map();for(const k of r.keys){const g=r.groups.get(k);const all=r.sortI([...g.items.values()]);const isS=x=>!(x.abbr in AUTO)&&x.cat==='Sorologias e infecção';const labs=all.filter(x=>!(x.abbr in AUTO)&&!isS(x)),au=all.filter(x=>x.abbr in AUTO),se=all.filter(x=>isS(x)&&x.abbr!=='IGRA'),ig=all.filter(x=>x.abbr==='IGRA');
+    if(labs.length){const tk=labs.map(tok);const pre='- ('+fmt(g.d,r.f)+'): ';ls.push(pre+tk.map(t=>t.t).join(' | '));hm.set(ls.length-1,escH(pre)+tk.map(t=>t.h).join(' | '))}if(se.length)sl.push('- Sorologias ('+fmtY(g.d)+'): '+seroLine(se).join(' | ')+'.');if(ig.length)sl.push('- IGRA ('+fmtY(g.d)+'): '+seroLine(ig)[0].replace(/^IGRA \(QuantiFERON\)\s*/,'')+'.');if(au.length)al.push('- ('+fmtY(g.d)+'): '+autoLine(au).join(' | ')+'.')}
   if(sl.length){if(ls.length)ls.push('');ls.push(...sl)}
   if(al.length){if(ls.length)ls.push('');ls.push('# Autoanticorpos:',...al)}
   if(r.p.pfp){if(ls.length)ls.push('');ls.push(r.p.pfp.text)}if(r.p.eco){if(ls.length)ls.push('');ls.push(r.p.eco.text)}
-  show(ls.join('\n'),'Resultado compactado')}
+  show(ls.join('\n'),'Resultado compactado',ls.map((l,i)=>hm.has(i)?hm.get(i):escH(l)).join('\n'))}
 function categ(){const r=run();if(!r)return;
   show(r.keys.map(k=>{const g=r.groups.get(k);const by=new Map();for(const x of r.sortI([...g.items.values()])){if(!by.has(x.cat))by.set(x.cat,[]);by.get(x.cat).push(x.abbr+' '+String(x.v).replace(/^TXT:/,''))}
     return '- ('+fmt(g.d,r.f)+'):\n'+CATS.filter(c=>by.has(c.k)).map(c=>'  '+c.k+': '+by.get(c.k).join(' | ')).join('\n')}).concat(r.p.pfp?[r.p.pfp.text]:[]).concat(r.p.eco?[r.p.eco.text]:[]).join('\n\n'),'Exames por categoria')}
@@ -750,8 +795,8 @@ function table(){const r=run();if(!r)return;compact();
   let h='<thead><tr><th>Exame</th>'+heads.map(x=>`<th>${escH(x)}</th>`).join('')+'</tr></thead><tbody>';
   const tsv=[['Exame',...heads].join('\t')];let cur=null;
   for(const a of ab){const c=rows.get(a);if(c!==cur){cur=c;h+=`<tr class="cat"><td colspan="${heads.length+1}"><i style="background:${catColor[c]}"></i>${escH(c)}</td></tr>`}
-    const vs=r.keys.map(k=>{const x=r.groups.get(k).items.get(a);return x?String(x.v).replace(/^TXT:/,''):''});
-    h+=`<tr><td>${escH(a)}</td>`+vs.map(v=>`<td>${escH(v)}</td>`).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
+    const xs=r.keys.map(k=>r.groups.get(k).items.get(a)),vs=xs.map(x=>x?String(x.v).replace(/^TXT:/,''):'');
+    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{const f=xs[i]&&vrFlag(xs[i]);return `<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
   $('tab').innerHTML=h+'</tbody>';lastTSV=tsv.join('\n');$('tabWrap').style.display=ab.length?'':'none';
   if(ab.length)$('tabWrap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
@@ -816,9 +861,62 @@ Plaquetas: 172.000 /mm3
 Creatinina: 0,81 mg/dL
 PCR: 4,2 mg/L
 Anti-DNA nativo: Não reagente`;
-$('bComp').onclick=compact;$('bCat').onclick=categ;$('bTab').onclick=table;
+const numOf=s=>{s=String(s).trim();const m=/^-?\d+(?:[.,]\d+)*/.exec(s);if(!m)return NaN;let t=m[0];if(/^-?\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');else if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/\.(?=.*[.,])/g,'').replace(',','.');return parseFloat(t)};
+function vrRanges(x){if(!x||!x.ctx)return [];const out=[];let child=false;
+  const N='(-?\\d+(?:[.,]\\d+)*)',AGE='(?!\\s*(?:ANOS?\\b|A\\s*:|A\\b|DIAS?\\b|MESES\\b|MES\\b|SEMANAS?\\b|HORAS?\\b|KG\\b))',U='(?=([^\\d]{0,14}))';
+  x.ctx.forEach((ln,li)=>{let s=' '+ln.replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/g,' ').replace(/\b1\/\d+\b/g,' ')+' ';
+    if(/CRIANCA|RECEM|NEONAT|LACTENTE/.test(s))child=true;if(/HOMEM|HOMENS|MULHER|MULHERES|ADULTO|MASCULINO|FEMININO|ACIMA DE (1[89]|[2-9]\d) ANOS|MAIOR(ES)? (DE|QUE) (1[89]|[2-9]\d) ANOS|(1[89]|[2-9]\d) ANOS OU MAIS/.test(s))child=false;
+    const ages=[...s.matchAll(/(\d+)\s*(?:A\s*<?\s*\d+\s*)?(?=\s*(?:ANOS?\b|A\s*:))/g)].map(m=>+m[1]).concat([...s.matchAll(/(\d+)\s*(?:-|A)\s*<?\s*(\d+)\s*(?:ANOS?\b|A\s*:)/g)].map(m=>+m[2]));
+    const kid=child||(ages.length&&Math.max(...ages)<18&&!/ADULTO/.test(s));if(kid)return;
+    if(li===0)s=s.replace(/^\s*\D*?-?\d+(?:[.,]\d+)*\s*%?(?:\s+-?\d+(?:[.,]\d+)*(?!\s*%?\s*(?:A|-|ATE)\s+-?\d))?/,' ');else if(/PODE[MR]?\b|INDICA|SUGER|SUGEST|COMPATIV|CONSIDERA|ALVO|META/.test(s))return;
+    let m;const push=(lo,hi,u)=>{if(isNaN(lo)||isNaN(hi)||!(hi>lo))return;out.push({lo,hi,pct:/^\s*%/.test(u),mil:/^\s*MIL/.test(u)})};
+    const re1=new RegExp('(?:^|[\\s:(])'+N+'\\s*%?\\s*(?:A|-|ATE|\u2013)\\s*'+N+AGE+U,'g');while((m=re1.exec(s)))push(numOf(m[1]),numOf(m[2]),m[3]);
+    const re2=new RegExp('(?:ATE|INFERIOR A|INFERIOR OU IGUAL A|IGUAL OU INFERIOR A|MENOR QUE|MENOR OU IGUAL A|MENOR DO QUE|ABAIXO DE|<\\s*=?|\u2264)\\s*:?\\s*'+N+AGE+U,'g');while((m=re2.exec(s)))push(-Infinity,numOf(m[1]),m[2]);
+    const re3=new RegExp('(?:SUPERIOR A|SUPERIOR OU IGUAL A|IGUAL OU SUPERIOR A|MAIOR QUE|MAIOR OU IGUAL A|MAIOR DO QUE|ACIMA DE|>\\s*=?|\u2265)\\s*:?\\s*'+N+AGE+U,'g');while((m=re3.exec(s)))push(numOf(m[1]),Infinity,m[2])});
+  return out}
+function vrVal(x){const vs=String(x.v).replace(/^TXT:/,'').trim();if(/^[<>\u2264\u2265]/.test(vs))return null;const v=numOf(vs);if(isNaN(v))return null;const pm=/\((-?\d+(?:,\d+)?)%\)/.exec(vs);return {v,pct:pm?numOf(pm[1]):null}}
+function vrFit(x){const vv=vrVal(x);if(!vv)return null;const ok=[];
+  for(const r of vrRanges(x)){let v=vv.v;if(r.pct){if(vv.pct==null)continue;v=vv.pct}else if(vv.pct!=null&&false){}
+    const ref=isFinite(r.hi)?r.hi:r.lo;if(r.mil&&ref&&Math.abs(v/ref)>5)v=v/1000;
+    if(!(ref===0||v===0||(Math.abs(v/ref)<50&&Math.abs(ref/v)<50)))continue;ok.push({r,v})}
+  return ok.length?ok:null}
+function vrFlag(x){if(!x||(x.abbr in AUTO))return null;const ok=vrFit(x);if(!ok)return null;
+  const abs=ok.filter(o=>!o.r.pct),vv=vrVal(x),use=abs.length?abs:(vv&&vv.pct!=null?[]:ok);if(!use.length)return null;
+  if(use.some(({r,v})=>v>=r.lo&&v<=r.hi))return null;if(use.every(({r,v})=>v>r.hi))return 'hi';if(use.every(({r,v})=>v<r.lo))return 'lo';return null}
+const tok=x=>{const t=x.abbr+' '+String(x.v).replace(/^TXT:/,''),f=vrFlag(x);return {t,h:f?`<span class="hl ${f}" title="${f==='hi'?'Acima':'Abaixo'} do valor de referência">${escH(t)}</span>`:escH(t),f}};
+function graph(){const r=run();if(!r)return;const w=$('graphWrap');
+  const keys=[...r.keys].sort((a,b)=>a-b);const S=new Map();
+  for(const k of keys){const g=r.groups.get(k);for(const x of g.items.values()){if(x.abbr in AUTO||x.cat==='Sorologias e infecção')continue;const vs=String(x.v).replace(/^TXT:/,'').trim();if(/^[<>\u2264\u2265]/.test(vs))continue;const v=numOf(vs);if(isNaN(v))continue;if(!S.has(x.abbr))S.set(x.abbr,[]);S.get(x.abbr).push({d:g.d,v,t:vs,f:vrFlag(x),x})}}
+  const ab=r.sortI([...S.keys()].map(a=>({abbr:a}))).map(o=>o.abbr).filter(a=>S.get(a).length>=2);
+  if(!ab.length){w.hidden=false;$('gSel').innerHTML='';$('gCharts').innerHTML='<span class="empty">Para o gráfico, é preciso o mesmo exame em pelo menos duas datas.</span>';return}
+  let sel=graph.sel&&graph.sel.filter(a=>S.has(a));
+  if(!sel||!sel.length){const multi=ab.filter(a=>S.get(a).length>=2);const alt=multi.filter(a=>S.get(a).some(p=>p.f));sel=(alt.length?alt:multi.filter(a=>['Hb','Leuco','Plaq','Cr','PCR','VHS'].includes(a))).slice(0,6);if(!sel.length)sel=(multi.length?multi:ab).slice(0,4)}
+  graph.sel=sel;
+  $('gSel').innerHTML=ab.map(a=>{const alt=S.get(a).some(p=>p.f);return `<label class="${alt?'alt':''}"><input type="checkbox" value="${escH(a)}"${sel.includes(a)?' checked':''}>${escH(a)}${S.get(a).length>1?' <span class="det">('+S.get(a).length+')</span>':''}</label>`}).join('');
+  for(const cb of $('gSel').querySelectorAll('input'))cb.onchange=()=>{graph.sel=[...$('gSel').querySelectorAll('input:checked')].map(c=>c.value);drawCharts(S,graph.sel,r)};
+  drawCharts(S,sel,r);w.hidden=false;
+  w.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+function drawCharts(S,sel,r){const W=300,H=150,L=40,Rr=20,T=16,B=30;
+  $('gCharts').innerHTML=sel.length?sel.map(a=>{const P=S.get(a);const rg=(()=>{const f=vrFit(P[P.length-1].x);if(!f)return null;const abs=f.filter(o=>!o.r.pct);const u=(abs.length?abs:f).map(o=>o.r);const k=new Set(u.map(r=>r.lo+'|'+r.hi));if(k.size!==1)return null;const r=u[0];const sc=(abs.length&&u[0].mil&&Math.abs(P[P.length-1].v/(isFinite(r.hi)?r.hi:r.lo))>5)?1000:1;return [r.lo*sc,r.hi*sc]})();
+    let lo=Math.min(...P.map(p=>p.v)),hi=Math.max(...P.map(p=>p.v));if(rg){if(isFinite(rg[0]))lo=Math.min(lo,rg[0]);if(isFinite(rg[1]))hi=Math.max(hi,rg[1])}
+    if(hi===lo){hi+=Math.abs(hi)*.1||1;lo-=Math.abs(lo)*.1||1}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+    const t0=P[0].d?Date.UTC(P[0].d.y,P[0].d.m-1,P[0].d.d,P[0].d.h||0,P[0].d.mi||0):0,tt=p=>p.d?Date.UTC(p.d.y,p.d.m-1,p.d.d,p.d.h||0,p.d.mi||0):0,span=tt(P[P.length-1])-t0;
+    const X=(p,i)=>L+(P.length===1?(W-L-Rr)/2:(span>0?(tt(p)-t0)/span:i/(P.length-1))*(W-L-Rr)),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+    const fmtN=v=>{const a=Math.abs(v);return a>=1000?Math.round(v).toLocaleString('pt-BR'):(a>=100?String(Math.round(v)):a>=10?v.toFixed(1):v.toFixed(2)).replace('.',',')};
+    let g='';if(rg){const y1=Y(isFinite(rg[1])?Math.min(rg[1],hi):hi),y2=Y(isFinite(rg[0])?Math.max(rg[0],lo):lo);g+=`<rect class="band" x="${L}" y="${y1.toFixed(1)}" width="${W-L-Rr}" height="${Math.max(0,y2-y1).toFixed(1)}"/>`}
+    for(const v of [lo+pad,hi-pad])g+=`<line class="ax" x1="${L}" x2="${W-Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${L-4}" y="${(Y(v)+3.5).toFixed(1)}" text-anchor="end">${fmtN(v)}</text>`;
+    g+=`<polyline class="ln" points="${P.map((p,i)=>X(p,i).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}"/>`;
+    const step=Math.max(1,Math.ceil(P.length/5));
+    P.forEach((p,i)=>{const lbl=p.d?String(p.d.d).padStart(2,'0')+'/'+String(p.d.m).padStart(2,'0'):'s/d';g+=`<circle class="pt ${p.f||''}" cx="${X(p,i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.6"><title>${escH(lbl+(p.d?'/'+p.d.y:'')+': '+a+' '+p.t)}</title></circle>`;if(i%step===0||i===P.length-1)g+=`<text x="${X(p,i).toFixed(1)}" y="${H-12}" text-anchor="${i===P.length-1&&P.length>1?'end':i===0&&P.length>1?'start':'middle'}">${lbl}</text>`});
+    const lp=P[P.length-1];g+=`<text class="vl" x="${Math.min(X(lp,P.length-1),W-Rr-2).toFixed(1)}" y="${(Y(lp.v)-7).toFixed(1)}" text-anchor="end">${escH(lp.t)}</text>`;
+    const ref=rg?(isFinite(rg[0])&&isFinite(rg[1])?fmtN(rg[0])+'–'+fmtN(rg[1]):isFinite(rg[1])?'até '+fmtN(rg[1]):'> '+fmtN(rg[0])):'';
+    return `<figure class="chart" style="margin:0"><h3>${escH(a)}<span>${ref?'VR '+ref:''}</span></h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escH('Evolução de '+a)}">${g}</svg></figure>`}).join(''):'<span class="empty">Marque um ou mais exames acima.</span>'}
+$('bComp').onclick=compact;$('bCat').onclick=categ;$('bTab').onclick=table;$('bGraph').onclick=()=>{compact();graph()};
+document.querySelector('.optsWrap').addEventListener('toggle',e=>{$('opts').hidden=!e.target.open});
+{let tmr=null;$('inp').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if($('inp').value.trim()){graph.sel=null;compact();if(!$('graphWrap').hidden)graph()}},450)})}
+
 $('bEx').onclick=()=>{$('inp').value=SAMPLE;compact()};
-$('bClr').onclick=()=>{$('inp').value='';$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
+$('bClr').onclick=()=>{$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
 $('bCopy').onclick=()=>copy($('out').querySelector('.empty')?'':$('out').textContent);
 $('bCopyT').onclick=()=>copy(lastTSV);
 for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&$('inp').value.trim())($('outT').textContent==='Exames por categoria'?categ:compact)()});
