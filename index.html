@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v32</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v33</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -450,7 +450,7 @@ function echoOne(raw,N,HDR){
   const tipo=/TRANSESOFAGIC/.test(all)?'transesofágico':/ESTRESSE|DOBUTAMINA/.test(all)?'com estresse':'transtorácico';
   const HEAD=[['MEDIDAS','MEDIDAS( E CALCULOS)?'],['COMENT','COMENTARIOS|DESCRICAO'],['CAMARAS','CAMARAS CARDIACAS|CAVIDADES CARDIACAS'],['VENT','VENTRICULOS?'],['ATRIOS','ATRIOS'],['VALVAS','VALVAS( CARDIACAS)?'],['AORTA','AORTA|GRANDES VASOS'],['SEPTOS','SEPTOS'],['PERIC','PERICARDIO'],['OBS','OBSERVAC(AO|OES)'],['CONC','CONCLUS(AO|OES)']].map(([k,r])=>[k,new RegExp('^(?:'+r+')\\s*:?$'),new RegExp('^(?:'+r+')\\s*:\\s*(.+)$')]);
   const sec={};let cur='PRE';
-  N.forEach((n,i)=>{if(!n||HDR.test(n))return;let h=HEAD.find(x=>x[1].test(n));if(h&&cur==='MEDIDAS'&&/^(AORTA|ATRIOS|VENT|SEPTOS)$/.test(h[0]))h=null;if(h){cur=h[0];return}h=HEAD.find(x=>x[2].test(n)&&!/^[<>]?\d/.test(x[2].exec(n)[1]));if(h){cur=h[0];const rr=raw[i].trim().replace(/^[^:]*:\s*/,'');(sec[cur]=sec[cur]||[]).push({n:h[2].exec(n)[1],r:rr});return}(sec[cur]=sec[cur]||[]).push({n,r:raw[i].trim()})});
+  N.forEach((n,i)=>{if(cur==='FOOT')return;if(/^(LAUDADO|LIBERADO|ASSINATURA|ASSINADO|LAUDO ASSINADO|ESTE LAUDO|CLIENTE:|DATA DE NASCIMENTO|DATA DA FICHA|MEDICO:|RESPONSAVEL|A INTERPRETACAO|IMPRESSO EM|AVENIDA|EXAME LIBERADO)|^DRA?\.? [A-Z]+ .*CRM|^CRM\b/.test(n)&&(cur==='CONC'||sec.CONC)){cur='FOOT';return}if(!n||HDR.test(n))return;let h=HEAD.find(x=>x[1].test(n));if(h&&cur==='MEDIDAS'&&/^(AORTA|ATRIOS|VENT|SEPTOS)$/.test(h[0]))h=null;if(h){cur=h[0];return}h=HEAD.find(x=>x[2].test(n)&&!/^[<>]?\d/.test(x[2].exec(n)[1]));if(h){cur=h[0];const rr=raw[i].trim().replace(/^[^:]*:\s*/,'');(sec[cur]=sec[cur]||[]).push({n:h[2].exec(n)[1],r:rr});return}(sec[cur]=sec[cur]||[]).push({n,r:raw[i].trim()})});
   const txt=k=>(sec[k]||[]).map(x=>x.n).join(' ');
   const meas=[];{let buf='',st='';const STR=/^(AORTA|VENTRICULO DIREITO|VENTRICULO ESQUERDO|ATRIO ESQUERDO|ATRIO DIREITO|ATRIOS|ARTERIA PULMONAR)$/;
    for(const x of (sec.MEDIDAS||[])){const n=x.n;if(/^MEDIDAS VALORES|^(ESTRUTURA|PARAMETRO|VALOR|VALORES|REFERENCIA|UNIDADE DE MEDIDA|VALORES DE REFERENCIA)$/.test(n))continue;
