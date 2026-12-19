@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v44</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v45</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -818,10 +818,40 @@ function compact(){const r=run();if(!r)return;
   if(sl.length){if(ls.length)ls.push('');ls.push(...sl)}
   if(al.length){if(ls.length)ls.push('');ls.push('# Autoanticorpos:',...al)}
   if(r.p.pfp){if(ls.length)ls.push('');ls.push(r.p.pfp.text)}if(r.p.eco){if(ls.length)ls.push('');ls.push(r.p.eco.text)}
-  show(ls.join('\n'),'Resultado compactado',ls.map((l,i)=>hm.has(i)?hm.get(i):escH(l)).join('\n'))}
+  show(ls.join('\n'),'Resultado compactado',(hlLine.auto=false,ls.map((l,i)=>hm.has(i)?hm.get(i):hlLine(l)).join('\n')))}
 function categ(){const r=run();if(!r)return;
   show(r.keys.map(k=>{const g=r.groups.get(k);const by=new Map();for(const x of r.sortI([...g.items.values()])){if(!by.has(x.cat))by.set(x.cat,[]);by.get(x.cat).push(x.abbr+' '+String(x.v).replace(/^TXT:/,''))}
     return '- ('+fmt(g.d,r.f)+'):\n'+CATS.filter(c=>by.has(c.k)).map(c=>'  '+c.k+': '+by.get(c.k).join(' | ')).join('\n')}).concat(r.p.pfp?[r.p.pfp.text]:[]).concat(r.p.eco?[r.p.eco.text]:[]).join('\n\n'),'Exames por categoria')}
+const hlSpan=(t,f)=>f?`<span class="hl ${f}" title="${f==='hi'?'Acima do valor de referência / alterado':'Abaixo do valor de referência'}">${escH(t)}</span>`:escH(t);
+const hlNum=t=>{const m=/(-?\d+(?:,\d+)?)/.exec(t);return m?parseFloat(m[1].replace(',','.')):NaN};
+function hlTok(kind,t){
+  if(kind==='auto'||kind==='sero'){const pos=/\b(positivo|reagente|detectado|indeterminado)\b/i.test(t)&&!/\b(não reagente|nao reagente|não detectado)\b/i.test(t);return pos?'hi':''}
+  if(kind==='pfp'){const pm=/\((\d+)%\)/.exec(t);const pc=pm?+pm[1]:NaN;
+    if(/^VEF1\/CVF/.test(t)){const v=hlNum(t.replace(/^VEF1\/CVF\s*(pr[ée]|p[óo]s)-BD\s*/,''));return v<70?'lo':''}
+    if(/^(CVF|VEF1|CPT|CVL|CI)\b/.test(t)&&pc<80)return 'lo';
+    if(/^DLCO/.test(t)){const v=isNaN(pc)?hlNum(t.replace(/^DLCO\s*/,'')):pc;return v<75?'lo':''}
+    if(/^VR\/CPT/.test(t)){return hlNum(t.replace(/^VR\/CPT\s*/,''))>120?'hi':''}
+    if(/^VR\b/.test(t)&&pc>120)return 'hi';
+    return ''}
+  if(kind==='eco'){
+    if(/^FEVE/.test(t))return hlNum(t)<52?'lo':'';
+    if(/^Vol AE/.test(t))return hlNum(t.replace(/^Vol AE\s*/,''))>34?'hi':'';
+    if(/^(Septo|Parede posterior)/.test(t))return hlNum(t)>11?'hi':'';
+    if(/^Índice de massa/.test(t))return hlNum(t)>115?'hi':'';
+    if(/^PSAP/.test(t))return hlNum(t)>35?'hi':'';
+    if(/^(Pericárdio normal|Valvas normais)$/.test(t))return '';
+    const tt=t.replace(/sem alteração segmentar|sem derrame|ausência de derrame/gi,'');
+    if(/hipertrofia|remodelamento|dilatad|disfun|alteração segmentar|acinesia|hipocinesia|discinesia|derrame|hipertens[ãa]o pulmonar|insufici[êe]ncia|estenose|refluxo (moderado|importante)|moderad|importante|aumentad|calcifica|trombo|vegeta/i.test(tt))return 'hi';
+    return ''}
+  return ''}
+function hlLine(l){
+  let kind=/^- PFP\b/.test(l)?'pfp':/^- Ecocardiograma/.test(l)?'eco':/^- Sorologias|^- IGRA/.test(l)?'sero':(hlLine.auto&&/^- \(/.test(l))?'auto':'';
+  if(/^# Autoanticorpos/.test(l)){hlLine.auto=true;return escH(l)}
+  if(!l.trim()){hlLine.auto=false;return ''}
+  if(!kind)return escH(l);
+  const k=l.indexOf('): ');if(k<0)return escH(l);
+  const pre=l.slice(0,k+3);let body=l.slice(k+3),end='';if(/\.$/.test(body)&&kind!=='eco'){end='.';body=body.slice(0,-1)}
+  return escH(pre)+body.split(' | ').map(t=>hlSpan(t,hlTok(kind,t))).join(' | ')+escH(end)}
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function table(){const r=run();if(!r)return;compact();
   const rows=new Map();for(const k of r.keys)for(const x of r.groups.get(k).items.values())if(!rows.has(x.abbr))rows.set(x.abbr,x.cat);
