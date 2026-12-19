@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v39</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v40</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -790,7 +790,7 @@ function seroLine(items){
     return sName(x.abbr)+(st?' '+st:'')+(val&&/\d/.test(val)&&st!=='não reagente'&&st!=='negativo'?' ('+val+')':'')+(st?'':' '+v+' (?)')})}
 const fmtY=d=>d?pad(d.d)+'/'+pad(d.m)+'/'+d.y:'s/d';
 function compact(){const r=run();if(!r)return;
-  const ls=[],al=[],sl=[],hm=new Map();for(const k of r.keys){const g=r.groups.get(k);const all=r.sortI([...g.items.values()]);const isS=x=>!(x.abbr in AUTO)&&x.cat==='Sorologias e infecção';const labs=all.filter(x=>!(x.abbr in AUTO)&&!isS(x)),au=all.filter(x=>x.abbr in AUTO),se=all.filter(x=>isS(x)&&x.abbr!=='IGRA'),ig=all.filter(x=>x.abbr==='IGRA');
+  const ls=[],al=[],sl=[],hm=new Map();for(const k of r.keys){const g=r.groups.get(k);const all=r.sortI([...g.items.values()]);const isS=x=>!(x.abbr in AUTO)&&x.cat==='Sorologias e infecção';const labs=all.filter(x=>!(x.abbr in AUTO)&&!isS(x)&&!['U.Prot','U.Cr','VPM'].includes(x.abbr)),au=all.filter(x=>x.abbr in AUTO),se=all.filter(x=>isS(x)&&x.abbr!=='IGRA'),ig=all.filter(x=>x.abbr==='IGRA');
     if(labs.length){const tk=labs.map(tok);const pre='- ('+fmt(g.d,r.f)+'): ';ls.push(pre+tk.map(t=>t.t).join(' | '));hm.set(ls.length-1,escH(pre)+tk.map(t=>t.h).join(' | '))}if(se.length)sl.push('- Sorologias ('+fmtY(g.d)+'): '+seroLine(se).join(' | ')+'.');if(ig.length)sl.push('- IGRA ('+fmtY(g.d)+'): '+seroLine(ig)[0].replace(/^IGRA \(QuantiFERON\)\s*/,'')+'.');if(au.length)al.push('- ('+fmtY(g.d)+'): '+autoLine(au).join(' | ')+'.')}
   if(sl.length){if(ls.length)ls.push('');ls.push(...sl)}
   if(al.length){if(ls.length)ls.push('');ls.push('# Autoanticorpos:',...al)}
