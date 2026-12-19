@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 18/12 · v35</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v36</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -684,6 +684,7 @@ function parse(text,opt){
       let j=i+1;for(;j<Math.min(L.length,i+40);j++){const n2=L[j];if(!n2)continue;if(DATE_LBL.test(n2)||/^(\*|INTERPRETAC|NOTA|OBS)/.test(n2))break;const cm=/^\([A-Z]\)\s*([A-Z ]+?)\s*:?$/.exec(n2);if(cm){flush();comp=cm[1].trim();used.add(j);continue}if(comp){buf+=' '+n2.replace(/\s+N[AÃ]O\s+REAGENTE\s*$/,'');used.add(j)}}
       flush();if(comp){add('FAN',hit.cat,out.length?'R '+out.join(' + '):'NR');skipTo=true;continue}}
     if(hit.abbr==='IGRA'){for(let j=i+1;j<Math.min(L.length,i+15);j++){const c=/^CONCLUSAO\s*:\s*(.+)/.exec(L[j])||/^(?:RESULTADO\s*:?\s*)?(POSITIVO|NEGATIVO|INDETERMINADO|REAGENTE|NAO REAGENTE)\s*$/.exec(L[j]);if(c){used.add(j);add('IGRA',hit.cat,qabbr(c[1]));break}}continue}
+    if(hit.abbr==='TFG'&&!/\d/.test(hit.rest)){let k=i+1;while(k<L.length&&!L[k])k++;if(k<L.length&&/^[<>]?\s*\d+(?:[.,]\d+)?\s*MG\/DL/.test(L[k])){for(let j=k+1;j<Math.min(L.length,k+8);j++){const g=/^(\d+(?:[.,]\d+)?)\s*ML\/MIN/.exec(L[j]||'');if(g){used.add(j);add('TFG',hit.cat,g[1]);break}}continue}}
     if(EFPF.has(hit.abbr)){const ep=/^[\s:]*(\d+[.,]\d+)\s*(?:G\/DL)?\s*\(\s*(\d+[.,]\d+)\s*\)/.exec(hit.rest);if(ep){add(hit.abbr,hit.cat,ep[1]+' ('+ep[2].replace('.',',')+'%)');continue}}
     if(SETSEC[hit.abbr]){sec=SETSEC[hit.abbr];secAge=0}
     let rest=hit.rest.replace(/\([^)]*\)?/g,' '),sign='';
