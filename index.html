@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v38</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v39</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -216,7 +216,7 @@ const GEN=CATS.flatMap(c=>parseItems(c.s,c.k,'')).sort((x,y)=>y.len-x.len);
 const SECI={};for(const k in SEC)SECI[k]=parseItems(SEC[k].s,SEC[k].cat,SEC[k].pre);
 const ORDER={};let oi=0;for(const c of CATS){for(const part of (c.k==='Eletroforese'?SEC.EFP.s:c.s).split(';').filter(Boolean)){const a=part.split(':')[0];if(!(a in ORDER))ORDER[a]=oi++}}
 for(const k of ['U1','GasoA','GasoV'])for(const part of SEC[k].s.split(';'))ORDER[SEC[k].pre+part.split(':')[0]]=oi++;
-ORDER['AtvP']=ORDER['TP']+.5;ORDER['TTPa.R']=ORDER['TTPa']+.5;
+{const u1=Math.max(...SEC.U1.s.split(';').map(p=>ORDER['U1.'+p.split(':')[0]]));['U.Dism','P/C','U.Prot','U.Cr'].forEach((a,j)=>ORDER[a]=u1+(j+1)/10)}ORDER['AtvP']=ORDER['TP']+.5;ORDER['TTPa.R']=ORDER['TTPa']+.5;
 const QUAL=/ALGUMAS|POUCAS|MUITAS|NAO\s+REAGENTE|REAGENTE|NEGATIV[OA]|POSITIV[OA]|AUSENTES?|PRESENTES?|INDETERMINADO|INCONCLUSIVO|NAO\s+DETECTADO|DETECTADO|NORMAIS|NORMAL|RAR[OA]S?|NUMEROS[OA]S|TRACOS|\+{1,4}/;
 const QMAP=[[/ALGUMA/,'Algumas'],[/POUCA/,'Poucas'],[/MUITA/,'Muitas'],[/NAO\s+REAGENTE/,'NR'],[/REAGENTE/,'R'],[/NEGATIV/,'Neg'],[/POSITIV/,'Pos'],[/AUSENTE/,'Aus'],[/PRESENTE/,'Pres'],[/INDETERMINADO/,'Indet'],[/INCONCLUSIVO/,'Inconcl'],[/NAO\s+DETECTADO/,'ND'],[/DETECTADO/,'Det'],[/NORMA/,'Normal'],[/RAR/,'Raros'],[/NUMEROS/,'Numerosos'],[/TRACOS/,'Traços']];
 const qabbr=q=>{for(const [r,a] of QMAP)if(r.test(q))return a;return q};
