@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v36</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v37</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -223,7 +223,7 @@ const qabbr=q=>{for(const [r,a] of QMAP)if(r.test(q))return a;return q};
 const NUM=/[<>≤≥]\s*=?\s*\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/g;
 function clean(r){
   r=r.replace(/\((\+{1,4})\)/g,' $1 ').replace(/\([^)]*\)?/g,' ').replace(/\d{1,2}\/\d{1,2}\/\d{2,4}(\s*(AS|-)?\s*\d{1,2}[:H]\d{2})?/g,' ')
-   .replace(/\d+[.,]\d+\s*M[2²]\b|\b(MM|CM|M|DM)[23²³]\b|X?\s*10\s*\^?\s*[0-9³⁶⁹]+\s*\/|\/\s*(UL|ML|L)\b/g,' ').replace(/CKD[\s-]?EPI(\s*\d{4})?|MDRD|25[\s-]?(OH|HIDROXI)\w*|\bIGG4\b|\bT[34]\b|\bB12\b|\bC[34]\b|\bCO2\b|\bO2\b|HCO3|\bA1C\b|\bHB\s*A1C\b|\b\d\s*[ªº°A]?\s*HORA\b|\bNS1\b|\b24\s*H(ORAS)?\b|HEP[\s-]?2|SCL[\s-]?70|JO[\s-]?1|PR3|U1|RO5[26]|RO60|\bHIV\s*1\s*(E|\/|\+)?\s*2?/g,' ');
+   .replace(/\d+[.,]\d+\s*M[2²]\b|\b(MM|CM|M|DM)[23²³]\b|(?<![\d.,])X?\s*10\s*\^?\s*[0-9³⁶⁹]+\s*\/|\/\s*(UL|ML|L)\b/g,' ').replace(/CKD[\s-]?EPI(\s*\d{4})?|MDRD|25[\s-]?(OH|HIDROXI)\w*|\bIGG4\b|\bT[34]\b|\bB12\b|\bC[34]\b|\bCO2\b|\bO2\b|HCO3|\bA1C\b|\bHB\s*A1C\b|\b\d\s*[ªº°A]?\s*HORA\b|\bNS1\b|\b24\s*H(ORAS)?\b|HEP[\s-]?2|SCL[\s-]?70|JO[\s-]?1|PR3|U1|RO5[26]|RO60|\bHIV\s*1\s*(E|\/|\+)?\s*2?/g,' ');
   const cut=r.search(/VALOR(ES)?\s+(DE\s+)?REFER|REFERENCIA|\bVR\b|\bV\.\s*R\.|INTERVALO|DESEJAVEL|INFERIOR\s+A|SUPERIOR\s+A|\bATE\b|ACIMA\s+DE|ABAIXO\s+DE|LIMITROFE|OTIMO/);
   return cut>=0?r.slice(0,cut):r;
 }
@@ -663,7 +663,7 @@ function parse(text,opt){
       if(sg){qSign=/INFERIOR|MENOR/.test(sg[1])?(sg[2]?'\u2264':'<'):(sg[2]?'\u2265':'>');continue}
       const nn=n.replace(/^RESULTADOS?\s*:?\s*/,'').replace(/\s+(FAIXA|VALOR(ES)?|INTERVALO)\s+DE\s+REFERENCIA.*$/,'');
       if(bare(nn)){const q=Q.shift();let v=extract(clean(nn),q.abbr,opt.dif);const sg2=q.sign||qSign;qSign='';
-        if(v!=null){if(sg2&&/^\d/.test(v))v=sg2+v;add(q.abbr,q.cat,v)}continue}}
+        if(v!=null){if(sg2&&/^\d/.test(v))v=sg2+v;const fw=[];for(let j=i;j<Math.min(L.length,i+12);j++){if(j>i&&/^RESULTADO\b/.test(L[j]||''))break;fw.push(L[j])}add(q.abbr,q.cat,v,fw.concat(L.slice(Math.max(0,i-8),i)).filter(Boolean).join(' '))}continue}}
     if(!hit){
       const s=SERO.find(([r])=>r.test(n));if(s&&n.length<90&&!/^\(/.test(n)){sec='SERO:'+s[1];secAge=0;continue}
       const h=HDR.find(([r])=>r.test(n));if(h){sec=h[1];secAge=0;continue}
