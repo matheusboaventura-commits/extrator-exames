@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v42</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v43</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -452,7 +452,8 @@ function echoOne(raw,N,HDR){
   const tipo=/TRANSESOFAGIC/.test(all)?'transesofágico':/ESTRESSE|DOBUTAMINA/.test(all)?'com estresse':'transtorácico';
   const HEAD=[['MEDIDAS','MEDIDAS( E CALCULOS)?'],['COMENT','COMENTARIOS|DESCRICAO'],['CAMARAS','CAMARAS CARDIACAS|CAVIDADES CARDIACAS'],['VENT','VENTRICULOS?'],['ATRIOS','ATRIOS'],['VALVAS','VALVAS( CARDIACAS)?'],['AORTA','AORTA|GRANDES VASOS'],['SEPTOS','SEPTOS'],['PERIC','PERICARDIO'],['OBS','OBSERVAC(AO|OES)'],['CONC','CONCLUS(AO|OES)']].map(([k,r])=>[k,new RegExp('^(?:'+r+')\\s*:?$'),new RegExp('^(?:'+r+')\\s*:\\s*(.+)$')]);
   const sec={};let cur='PRE';
-  N.forEach((n,i)=>{if(cur==='FOOT')return;if(/^(LAUDADO|LIBERADO|ASSINATURA|ASSINADO|LAUDO ASSINADO|ESTE LAUDO|CLIENTE:|DATA DE NASCIMENTO|DATA DA FICHA|MEDICO:|RESPONSAVEL|A INTERPRETACAO|IMPRESSO EM|AVENIDA|EXAME LIBERADO)|^DRA?\.? [A-Z]+ .*CRM|^CRM\b/.test(n)&&(cur==='CONC'||sec.CONC)){cur='FOOT';return}if(!n||HDR.test(n))return;let h=HEAD.find(x=>x[1].test(n));if(h&&cur==='MEDIDAS'&&/^(AORTA|ATRIOS|VENT|SEPTOS)$/.test(h[0]))h=null;if(h){cur=h[0];return}h=HEAD.find(x=>x[2].test(n)&&!/^[<>]?\d/.test(x[2].exec(n)[1]));if(h){cur=h[0];const rr=raw[i].trim().replace(/^[^:]*:\s*/,'');(sec[cur]=sec[cur]||[]).push({n:h[2].exec(n)[1],r:rr});return}(sec[cur]=sec[cur]||[]).push({n,r:raw[i].trim()})});
+  let pg=false;
+  N.forEach((n,i)=>{if(cur==='FOOT')return;if(/^PAGINA \d+ DE \d+$/.test(n)){pg=true;return}if(pg&&n){const r0=raw[i].trim();if(/^(PROTOCOLO|NOME|DT\.? NASC|DATA|UNIDADE|PACIENTE|SEXO|IDADE)\b/.test(n)||!/[a-z\u00e0-\u00ff]/.test(r0)&&!/^(LAUDADO|ASSINADO|CRM|DRA?\b)/.test(n))return;pg=false}if(/^(LAUDADO|LIBERADO|ASSINATURA|ASSINADO|LAUDO ASSINADO|ESTE LAUDO|CLIENTE:|DATA DE NASCIMENTO|DATA DA FICHA|MEDICO:|RESPONSAVEL|A INTERPRETACAO|IMPRESSO EM|AVENIDA|EXAME LIBERADO)|^DRA?\.? [A-Z]+ .*CRM|^CRM\b/.test(n)&&(cur==='CONC'||sec.CONC)){cur='FOOT';return}if(!n||HDR.test(n))return;let h=HEAD.find(x=>x[1].test(n));if(h&&cur==='MEDIDAS'&&/^(AORTA|ATRIOS|VENT|SEPTOS)$/.test(h[0]))h=null;if(h){cur=h[0];return}h=HEAD.find(x=>x[2].test(n)&&!/^[<>]?\d/.test(x[2].exec(n)[1]));if(h){cur=h[0];const rr=raw[i].trim().replace(/^[^:]*:\s*/,'');(sec[cur]=sec[cur]||[]).push({n:h[2].exec(n)[1],r:rr});return}(sec[cur]=sec[cur]||[]).push({n,r:raw[i].trim()})});
   const txt=k=>(sec[k]||[]).map(x=>x.n).join(' ');
   const meas=[];{let buf='',st='';const STR=/^(AORTA|VENTRICULO DIREITO|VENTRICULO ESQUERDO|ATRIO ESQUERDO|ATRIO DIREITO|ATRIOS|ARTERIA PULMONAR)$/;
    for(const x of (sec.MEDIDAS||[])){const n=x.n;if(/^MEDIDAS VALORES|^(ESTRUTURA|PARAMETRO|VALOR|VALORES|REFERENCIA|UNIDADE DE MEDIDA|VALORES DE REFERENCIA)$/.test(n))continue;
@@ -463,6 +464,10 @@ function echoOne(raw,N,HDR){
   let M=[];for(const m of meas){const r=/^([^\d]+?)\s*([<>]?\d+(?:[.,]\d+)?)\s*(.*)$/.exec(m);if(r)M.push({l:r[1].trim(),v:r[2],u:r[3]})}
   const col=echoCols(N,HDR);if(col){M=col}
   if(M.length<3){const P2=[];for(const n of N){const re=/([A-Z][A-Z0-9\/().%]*(?: [A-Z0-9\/().%]+){0,3})\s*:\s*([<>]?\d+(?:[.,]\d+)?)\s*(MM|%|ML\/M.?|ML|G\/M.?|G|CM|KG|M.|M\/S|MMHG)?(?![\d\/])/g;let x;while((x=re.exec(n))){const l=x[1].replace(/^((MM|CM|ML|G|KG|%|A|\d+([.,]\d+)?)\s+)+/,'').trim();if(l&&!/^(DATA|PROTOCOLO|ALTURA|PESO|CRM|PAGINA)/.test(l))P2.push({l,v:x[2].replace('.',','),u:x[3]||''})}}if(P2.length>=3)M=P2}
+  if(!M.some(x=>/^EDSIV|^SIV$|SEPTO/.test(x.l))){let st=-1,ln=0;for(let i=0;i<N.length;i++){if(/^[A-Z][A-Z0-9\/]{1,10}:$/.test(N[i]||'')){if(st<0||i!==st+ln){st=i;ln=0}ln++;if(ln>=5)break}else if(st>=0&&ln<5){st=-1;ln=0}}
+    if(ln>=5){let e=st+ln;while(e<N.length&&/^[A-Z][A-Z0-9\/]{1,10}:$/.test(N[e]||''))e++;const labs=N.slice(st,e).map(x=>x.replace(/:$/,''));const vals=[];for(let i=e;i<N.length&&vals.length<labs.length;i++){const m=/^(\d+(?:[.,]\d+)?)\s*(MM|CM)\b/.exec(N[i]||'');if(m)vals.push({v:m[1],u:m[2]})}
+      labs.forEach((l,j)=>{if(vals[j])M.push({l,v:vals[j].v.replace('.',','),u:vals[j].u})});
+      if(N.some(x=>/\bIMC:\s*$/.test(x||''))){const g=N.map(x=>/^(\d+(?:[.,]\d+)?)\s*G\/M/.exec(x||'')).find(Boolean);if(g)M.push({l:'INDICE DE MASSA',v:g[1].replace('.',','),u:'g/m²'})}}}
   const mget=re=>M.find(x=>re.test(x.l));const z0=v=>String(v).replace(/^0+(?=\d)/,'');const q=x=>x&&x.unsure?'?':'';
   const comments=['COMENT','CAMARAS','VENT','ATRIOS','VALVAS','AORTA','SEPTOS','PERIC','OBS','CONC','PRE'].map(txt).join(' ');
   const parts=[];
@@ -475,7 +480,7 @@ function echoOne(raw,N,HDR){
   const sp=mget(/^SEPTO|SEPTO INTERVENTRICULAR|^EDSIV\b|^SIV$/);if(sp)parts.push('Septo '+z0(sp.v)+q(sp));
   const pp=mget(/PAREDE POSTERIOR|PAREDE (LATERAL INFERIOR|INFEROLATERAL|INFERO-?LATERAL)|^EDPPVE?\b|^PP$/);if(pp)parts.push('Parede posterior '+z0(pp.v)+q(pp));
   const im=mget(/INDICE DE MASSA|MASSA (DO )?VE ?\/ ?(ASC|SC)/);if(im)parts.push('Índice de massa '+z0(im.v)+q(im));
-  const vt=txt('VENT')+' '+txt('CAMARAS')+' '+txt('COMENT')+' '+txt('PRE');
+  const vt=txt('VENT')+' '+txt('CAMARAS')+' '+txt('COMENT')+' '+txt('PRE')+' '+txt('AORTA');
   const veS=(vt.match(/[^.]*(VENTRICULO ESQUERDO|\bVE\b)[^.]*\./g)||[]).join(' ')||vt;
   const G=w=>/DISCRET|LEVE/.test(w)?'discreta':/MODERAD/.test(w)?'moderada':/IMPORTANT|GRAVE|ACENTUAD/.test(w)?'importante':'';
   let geom='';
