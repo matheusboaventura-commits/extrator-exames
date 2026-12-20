@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v57</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v58</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -965,7 +965,7 @@ function vrRanges(x){if(!x||!x.ctx)return [];const out=[];let child=false;const 
     const ages=[...s.matchAll(/(\d+)\s*(?:A\s*<?\s*\d+\s*)?(?=\s*(?:ANOS?\b|A\s*:))/g)].map(m=>+m[1]).concat([...s.matchAll(/(\d+)\s*(?:-|A)\s*<?\s*(\d+)\s*(?:ANOS?\b|A\s*:)/g)].map(m=>+m[2]));
     const kid=child||(ages.length&&Math.max(...ages)<18&&!/ADULTO/.test(s));if(kid)return;
     if(/GESTANT|TRIMESTRE/.test(s))return;if(hasNormo&&/HIPO|HIPER/.test(s)&&!/NORMO/.test(s))return;
-    if(li===0||(li===1&&!/\d/.test(x.ctx[0]))||/^\s*RESULTADO\s*:/.test(s))s=s.replace(/^\s*RESULTADO\s*:/,' ').replace(/^\s*\D*?-?\d+(?:[.,]\d+)*\s*%?(?:\s+-?\d+(?:[.,]\d+)*(?!\s*%?\s*(?:A|-|ATE)\s+-?\d))?/,' ');else if(/PODE[MR]?\b|INDICA|SUGER|SUGEST|COMPATIV|CONSIDERA|ALVO|META/.test(s))return;
+    if(li===0||(li===1&&!/\d/.test(x.ctx[0]))||/^\s*RESULTADO\s*:/.test(s))s=s.replace(/^\s*RESULTADO\s*:/,' ').replace(/^\s*\D*?-?\d+(?:[.,]\d+)*\s*%?(?:\s+-?\d+(?:[.,]\d+)*(?![\d.,])(?!\s*%?\s*(?:A|-|ATE)\s+-?\d))?/,' ');else if(/PODE[MR]?\b|INDICA|SUGER|SUGEST|COMPATIV|CONSIDERA|ALVO|META/.test(s))return;
     let m;const push=(lo,hi,u)=>{if(isNaN(lo)||isNaN(hi)||!(hi>lo))return;out.push({lo,hi,pct:/^\s*%/.test(u),mil:/^\s*MIL/.test(u)})};
     const re1=new RegExp('(?:^|[\\s:(])'+N+'\\s*%?\\s*(?:A|-|ATE|\u2013)\\s*'+N+AGE+U,'g');while((m=re1.exec(s)))push(numOf(m[1]),numOf(m[2]),m[3]);
     const re2=new RegExp('(?:(?<![\\d,.]\\s*)ATE|INFERIOR A|INFERIOR OU IGUAL A|IGUAL OU INFERIOR A|MENOR QUE|MENOR OU IGUAL A|MENOR DO QUE|ABAIXO DE|<\\s*=?|\u2264)\\s*:?\\s*'+N+AGE+U,'g');while((m=re2.exec(s)))push(-Infinity,numOf(m[1]),m[2]);
@@ -973,7 +973,7 @@ function vrRanges(x){if(!x||!x.ctx)return [];const out=[];let child=false;const 
   return out}
 function vrVal(x){const vs=String(x.v).replace(/^TXT:/,'').trim();if(/^[<>\u2264\u2265]/.test(vs))return null;const v=numOf(vs);if(isNaN(v))return null;const pm=/\((-?\d+(?:,\d+)?)%\)/.exec(vs);return {v,pct:pm?numOf(pm[1]):null}}
 function vrFit(x){const vv=vrVal(x);if(!vv)return null;const ok=[];
-  for(const r of vrRanges(x)){let v=vv.v;if(r.pct){if(vv.pct==null)continue;v=vv.pct}else if(vv.pct!=null&&false){}
+  for(const r of vrRanges(x)){let v=vv.v;if(r.pct){if(vv.pct!=null)v=vv.pct;else if(/^(Neut|Linf|Mono|Eos|Baso|Bast|Seg|Blast|Mielo|Metamielo|Promielo|LinfAt)/.test(x.abbr))continue}else if(vv.pct!=null&&false){}
     const ref=isFinite(r.hi)?r.hi:r.lo;if(r.mil&&ref&&Math.abs(v/ref)>5)v=v/1000;
     const near=b=>isFinite(b)&&(b===0||v===0||(Math.abs(v/b)<50&&Math.abs(b/v)<50));if(!(near(r.hi)||near(r.lo)))continue;ok.push({r,v})}
   return ok.length?ok:null}
