@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v53</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v54</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -602,7 +602,9 @@ function catParse(raw){
   if(ti<0)return null;const T=N.join(' ');
   let dt=null;for(const n of N){const m=/^DATA\s*:\s*(\d{2})\/(\d{2})\/(\d{2,4})/.exec(n);if(m){let y=+m[3];if(y<100)y+=2000;dt=m[1]+'/'+m[2]+'/'+y;break}}
   const num=re=>{const m=re.exec(T);return m?m[1].replace('.',','):null};
-  const DC=num(/DEBITO CARDIACO\s*[=:]\s*(\d+(?:[.,]\d+)?)/),IC=num(/\bIC\s*:?\s*(?:\([^)]*\))?\s*:?\s*(\d+(?:[.,]\d+)?)\s*L/),RVP=num(/\bRVP\s*[:=]?\s*(\d+(?:[.,]\d+)?)/);
+  const DC=num(/(?:DEBITO CARDIACO|\bDC)\s*(?:\([^)]*\))?\s*[=:]?\s*(\d+(?:[.,]\d+)?)/);let IC=num(/(?:INDICE CARDIACO|\bIC)\b\s*(?:\([^)]*\))?\s*[=:]?\s*(?:\([^)]*\))?\s*[=:]?\s*(\d+(?:[.,]\d+)?)/);const RVP=num(/(?:RESISTENCIA VASCULAR PULMONAR|\bRVP)\b\s*(?:\([^)]*\))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)/);
+  if(!IC)IC=num(/(\d+(?:[.,]\d+)?)\s*L\s*[.\/]\s*MIN\s*[.\/]\s*M(?:2|²|\b)/);
+  let icCalc=false;if(!IC&&DC){const pw=/\bPESO\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*KG/.exec(T),ph=/\bALT(?:URA)?\.?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(M|CM)\b/.exec(T);if(pw&&ph){let w=parseFloat(pw[1].replace(',','.')),h=parseFloat(ph[1].replace(',','.'));if(ph[2]==='M')h*=100;const bsa=Math.sqrt(w*h/3600);if(bsa>0.5){IC=(parseFloat(DC.replace(',','.'))/bsa).toFixed(1).replace('.',',');icCalc=true}}}
   const LB=[['AD',/^ATRIO DIREITO$/],['VD',/^VENTRICULO DIREITO$/],['TP',/^(TRONCO PULMONAR|ARTERIA PULMONAR)$/],['CP',/^(CAPILAR PULMONAR|PRESSAO DE OCLUSAO|POAP|PCP)$/]];
   const P={};let labs=[],lastLab=-1;
   for(let i=ti;i<N.length;i++){for(const [k,re] of LB){if(re.test(N[i])&&!labs.includes(k)){labs.push(k);lastLab=i}}}
@@ -614,7 +616,7 @@ function catParse(raw){
     if(nums.length>=cnt){let q=0;S.forEach(k=>(P[k]=P[k]||{}).s=nums[q++]);S.forEach(k=>P[k].d=nums[q++]);D2.forEach(k=>P[k].d2=nums[q++]);Mn.forEach(k=>(P[k]=P[k]||{}).m=nums[q++]);if(q<nums.length)sat=nums[q]}}
   else for(const k in P){const r=P[k].row;if(k==='TP'){P[k]={s:r[0],d:r[1],m:r[2]};if(r[3])sat=r[3]}else if(k==='CP'||k==='AD')P[k]={m:r[0]};else P[k]={s:r[0],d:r[1],d2:r[2]}}
   const parts=[];const tp=P.TP;if(tp&&tp.s)parts.push('PAP '+tp.s+'/'+tp.d+(tp.m?' (média '+tp.m+')':''));if(P.CP&&P.CP.m)parts.push('POAP '+P.CP.m);
-  if(DC)parts.push('DC '+DC+' L/min');if(IC)parts.push('IC '+IC+' L/min/m²');if(RVP)parts.push('RVP '+RVP+' WU');if(sat)parts.push('SatO2 AP '+sat+'%');
+  if(DC)parts.push('DC '+DC+' L/min');if(IC)parts.push('IC '+IC+' L/min/m²'+(icCalc?' (calculado)':''));if(RVP)parts.push('RVP '+RVP+' WU');if(sat)parts.push('SatO2 AP '+sat+'%');
   if(!parts.length)return null;
   const lines=[];for(let i=Math.max(0,ti-20);i<=Math.max(tableEnd,ti)+1&&i<N.length;i++)lines.push(i);
   return {text:'- Cateterismo cardíaco direito'+(dt?' ('+dt+')':'')+': '+parts.join(' | ')+'.',lines}}
