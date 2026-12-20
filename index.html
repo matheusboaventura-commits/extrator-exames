@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v54</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v55</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -615,8 +615,8 @@ function catParse(raw){
     const S=labs.filter(k=>k==='VD'||k==='TP'),D2=labs.filter(k=>k==='VD'),Mn=labs.filter(k=>k!=='VD');const cnt=S.length*2+D2.length+Mn.length;
     if(nums.length>=cnt){let q=0;S.forEach(k=>(P[k]=P[k]||{}).s=nums[q++]);S.forEach(k=>P[k].d=nums[q++]);D2.forEach(k=>P[k].d2=nums[q++]);Mn.forEach(k=>(P[k]=P[k]||{}).m=nums[q++]);if(q<nums.length)sat=nums[q]}}
   else for(const k in P){const r=P[k].row;if(k==='TP'){P[k]={s:r[0],d:r[1],m:r[2]};if(r[3])sat=r[3]}else if(k==='CP'||k==='AD')P[k]={m:r[0]};else P[k]={s:r[0],d:r[1],d2:r[2]}}
-  const parts=[];const tp=P.TP;if(tp&&tp.s)parts.push('PAP '+tp.s+'/'+tp.d+(tp.m?' (média '+tp.m+')':''));if(P.CP&&P.CP.m)parts.push('POAP '+P.CP.m);
-  if(DC)parts.push('DC '+DC+' L/min');if(IC)parts.push('IC '+IC+' L/min/m²'+(icCalc?' (calculado)':''));if(RVP)parts.push('RVP '+RVP+' WU');if(sat)parts.push('SatO2 AP '+sat+'%');
+  const parts=[];const tp=P.TP;if(tp&&tp.s)parts.push('PAP '+tp.s+'/'+tp.d+(tp.m?' (média '+tp.m+')':''));if(P.CP&&P.CP.m)parts.push('POAP '+P.CP.m);if(RVP)parts.push('RVP '+RVP+' WU');
+  if(DC)parts.push('DC '+DC+' L/min');if(IC)parts.push('IC '+IC+' L/min/m²'+(icCalc?' (calculado)':''));if(sat)parts.push('SatO2 AP '+sat+'%');
   if(!parts.length)return null;
   const lines=[];for(let i=Math.max(0,ti-20);i<=Math.max(tableEnd,ti)+1&&i<N.length;i++)lines.push(i);
   return {text:'- Cateterismo cardíaco direito'+(dt?' ('+dt+')':'')+': '+parts.join(' | ')+'.',lines}}
