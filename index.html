@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v45</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v46</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -733,7 +733,7 @@ function parse(text,opt){
       if(pos&&tit){v=(hit.abbr==='VDRL'?'R':'Pos')+' '+tit;for(let j=i+1;j<Math.min(L.length,i+25);j++){if(DATE_LBL.test(L[j]))break;used.add(j)}}}
     if(v!=null&&(hit.abbr in AUTOK)&&hit.abbr!=='FAN'&&!/\b1\//.test(v)){const qm=/^(NR|R|Neg|Pos|Indet)\b/.exec(v);if(qm){v=qm[1];for(let j=i+1;j<Math.min(L.length,i+12);j++){const n2=L[j];if(!n2)continue;if(DATE_LBL.test(n2)||isExam(n2))break;const vm=/^VALOR\s*:\s*([<>\u2264\u2265]?\s*\d+(?:[.,]\d+)?)/.exec(n2);if(vm){v+=' '+vm[1].replace(/\s+/g,'');used.add(j);break}}}}
     if(TITER.has(hit.abbr)){const [t,p]=titerExtra(i);if(v==null&&t)v='';if(v!=null){if(t&&!v.includes('1/'))v=(v+' '+t).trim();if(p)v+=' '+p}}
-    add(hit.abbr,hit.cat,v,n+' '+L.slice(i+1,(lastJ>i?lastJ:i)+5).filter(Boolean).join(' '));{const lr=res[res.length-1];if(lr&&lr.abbr===hit.abbr&&!lr.ctx){const cx=[n];for(let j=i+1;j<Math.min(L.length,i+14);j++){const q=L[j];if(!q)continue;if(DATE_LBL.test(q)||isExam(q)||(/^[A-Z][A-Z0-9 .()\/-]{1,40}?\s*:?\s*\*?\s*-?\d/.test(q)&&!/^(HOMEM|HOMENS|MULHER|MULHERES|ADULTO|ADULTOS|CRIANCA|CRIANCAS|ATE|DE|ACIMA|ABAIXO|INFERIOR|SUPERIOR|MAIOR|MAIORES|MENOR|MENORES|VALOR|VALORES|NORMAL|DESEJAVEL|OTIMO|LIMITROFE|ALTO|MUITO|BAIXO|DEFICIENTE|INSUFICIENTE|SUFICIENTE|PACIENTE|RISCO|FEM|MASC|INDIVIDUO|VR|IDADE|GESTANTE|PRIMEIRO|SEGUNDO|TERCEIRO|ENTRE|IGUAL|RECEM|NAO|REAGENTE|NEGATIVO|POSITIVO|INTERMEDIARIO|AMOSTRA|EM |COM |SEM |PARA |NIVEIS|FASE|POS|PRE)\b/.test(q))||/^(NOVOS? |NOVA |MUDANCA|NOTA|OBS|REFERENCIAS?\b|REF\.|LIBERAD|ASSINAD|EXAME LIBERADO|RECEBIDO)/.test(q))break;if(/^(METODO|RESULTADO|MATERIAL|VALOR(ES)? DE REFERENCIA)\b/.test(q)&&!/\d/.test(q.replace(/^\D*/,'').slice(0,1)))continue;cx.push(q)}lr.ctx=cx}}lastJ=-1;
+    add(hit.abbr,hit.cat,v,n+' '+L.slice(i+1,(lastJ>i?lastJ:i)+5).filter(Boolean).join(' '));{const lr=res[res.length-1];if(lr&&lr.abbr===hit.abbr&&!lr.ctx){const cx=[n];for(let j=i+1;j<Math.min(L.length,i+14);j++){const q=L[j];if(!q)continue;if(DATE_LBL.test(q)||isExam(q)||(/^[A-Z][A-Z0-9 .()\/-]{1,40}?\s*:?\s*\*?\s*-?\d/.test(q)&&!/^(HOMEM|HOMENS|MULHER|MULHERES|ADULTO|ADULTOS|CRIANCA|CRIANCAS|ATE|DE|ACIMA|ABAIXO|INFERIOR|SUPERIOR|MAIOR|MAIORES|MENOR|MENORES|VALOR|VALORES|NORMAL|DESEJAVEL|OTIMO|LIMITROFE|ALTO|MUITO|BAIXO|DEFICIENTE|INSUFICIENTE|SUFICIENTE|PACIENTE|RISCO|FEM|MASC|INDIVIDUO|VR|IDADE|GESTANTE|PRIMEIRO|SEGUNDO|TERCEIRO|ENTRE|IGUAL|RECEM|NAO|REAGENTE|NEGATIVO|POSITIVO|INTERMEDIARIO|AMOSTRA|EM |COM |SEM |PARA |NIVEIS|FASE|POS|PRE|SORO|PLASMA|SANGUE|NORMO\w*|HIPO\w*|HIPER\w*|EUTIREO\w*|RESULTADO(?=\s*:))\b/.test(q))||/^(NOVOS? |NOVA |MUDANCA|NOTA|OBS|REFERENCIAS?\b|REF\.|LIBERAD|ASSINAD|EXAME LIBERADO|RECEBIDO)/.test(q))break;if(/^(METODO|RESULTADO|MATERIAL|VALOR(ES)? DE REFERENCIA)\b/.test(q)&&!/\d/.test(q.replace(/^\D*/,'').slice(0,1)))continue;cx.push(q)}lr.ctx=cx}}lastJ=-1;
   }
   {let nd=null;for(let k=res.length-1;k>=0;k--){if(res[k].date&&res[k].date!==opt.dflt)nd=res[k].date;else if(nd)res[k].date=nd}}
   {const num=v=>parseFloat(String(v).replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));for(const r of res.filter(x=>x.abbr==='U.Prot')){const dk=JSON.stringify(r.date);const c=res.find(x=>x.abbr==='U.Cr'&&JSON.stringify(x.date)===dk);if(!c||res.some(x=>x.abbr==='P/C'&&JSON.stringify(x.date)===dk))continue;if(!/MG\/DL/.test(r.src||'')||!/MG\/DL/.test(c.src||''))continue;const p=num(r.v),k=num(c.v);if(!(p>=0)||!(k>0)||/^[<>]/.test(r.v))continue;const g=p/k;res.push({abbr:'P/C',cat:r.cat,v:(g<0.1?g.toFixed(3):g.toFixed(2)).replace('.',','),date:r.date,src:''})}}
@@ -834,7 +834,7 @@ function hlTok(kind,t){
     if(/^VR\b/.test(t)&&pc>120)return 'hi';
     return ''}
   if(kind==='eco'){
-    if(/^FEVE/.test(t))return hlNum(t)<52?'lo':'';
+    if(/^FEVE/.test(t))return hlNum(t)<50?'lo':'';
     if(/^Vol AE/.test(t))return hlNum(t.replace(/^Vol AE\s*/,''))>34?'hi':'';
     if(/^(Septo|Parede posterior)/.test(t))return hlNum(t)>11?'hi':'';
     if(/^Índice de massa/.test(t))return hlNum(t)>115?'hi':'';
@@ -927,25 +927,26 @@ Creatinina: 0,81 mg/dL
 PCR: 4,2 mg/L
 Anti-DNA nativo: Não reagente`;
 const numOf=s=>{s=String(s).trim();const m=/^-?\d+(?:[.,]\d+)*/.exec(s);if(!m)return NaN;let t=m[0];if(/^-?\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');else if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/\.(?=.*[.,])/g,'').replace(',','.');return parseFloat(t)};
-function vrRanges(x){if(!x||!x.ctx)return [];const out=[];let child=false;
-  const N='(-?\\d+(?:[.,]\\d+)*)',AGE='(?!\\s*(?:ANOS?\\b|A\\s*:|A\\b|DIAS?\\b|MESES\\b|MES\\b|SEMANAS?\\b|HORAS?\\b|KG\\b))',U='(?=([^\\d]{0,14}))';
+function vrRanges(x){if(!x||!x.ctx)return [];const out=[];let child=false;const hasNormo=x.ctx.some(l=>/NORMO/.test(l));
+  const N='(-?\\d+(?:[.,]\\d+)*)',AGE='(?![\\d.,])(?!\\s*(?:ANOS?\\b|A\\s*:|A\\b|DIAS?\\b|MESES\\b|MES\\b|SEMANAS?\\b|HORAS?\\b|KG\\b))',U='(?=([^\\d]{0,14}))';
   x.ctx.forEach((ln,li)=>{let s=' '+ln.replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/g,' ').replace(/\b1\/\d+\b/g,' ')+' ';
     if(/CRIANCA|RECEM|NEONAT|LACTENTE/.test(s))child=true;if(/HOMEM|HOMENS|MULHER|MULHERES|ADULTO|MASCULINO|FEMININO|ACIMA DE (1[89]|[2-9]\d) ANOS|MAIOR(ES)? (DE|QUE) (1[89]|[2-9]\d) ANOS|(1[89]|[2-9]\d) ANOS OU MAIS/.test(s))child=false;
     const ages=[...s.matchAll(/(\d+)\s*(?:A\s*<?\s*\d+\s*)?(?=\s*(?:ANOS?\b|A\s*:))/g)].map(m=>+m[1]).concat([...s.matchAll(/(\d+)\s*(?:-|A)\s*<?\s*(\d+)\s*(?:ANOS?\b|A\s*:)/g)].map(m=>+m[2]));
     const kid=child||(ages.length&&Math.max(...ages)<18&&!/ADULTO/.test(s));if(kid)return;
-    if(li===0)s=s.replace(/^\s*\D*?-?\d+(?:[.,]\d+)*\s*%?(?:\s+-?\d+(?:[.,]\d+)*(?!\s*%?\s*(?:A|-|ATE)\s+-?\d))?/,' ');else if(/PODE[MR]?\b|INDICA|SUGER|SUGEST|COMPATIV|CONSIDERA|ALVO|META/.test(s))return;
+    if(/GESTANT|TRIMESTRE/.test(s))return;if(hasNormo&&/HIPO|HIPER/.test(s)&&!/NORMO/.test(s))return;
+    if(li===0||(li===1&&!/\d/.test(x.ctx[0]))||/^\s*RESULTADO\s*:/.test(s))s=s.replace(/^\s*RESULTADO\s*:/,' ').replace(/^\s*\D*?-?\d+(?:[.,]\d+)*\s*%?(?:\s+-?\d+(?:[.,]\d+)*(?!\s*%?\s*(?:A|-|ATE)\s+-?\d))?/,' ');else if(/PODE[MR]?\b|INDICA|SUGER|SUGEST|COMPATIV|CONSIDERA|ALVO|META/.test(s))return;
     let m;const push=(lo,hi,u)=>{if(isNaN(lo)||isNaN(hi)||!(hi>lo))return;out.push({lo,hi,pct:/^\s*%/.test(u),mil:/^\s*MIL/.test(u)})};
     const re1=new RegExp('(?:^|[\\s:(])'+N+'\\s*%?\\s*(?:A|-|ATE|\u2013)\\s*'+N+AGE+U,'g');while((m=re1.exec(s)))push(numOf(m[1]),numOf(m[2]),m[3]);
-    const re2=new RegExp('(?:ATE|INFERIOR A|INFERIOR OU IGUAL A|IGUAL OU INFERIOR A|MENOR QUE|MENOR OU IGUAL A|MENOR DO QUE|ABAIXO DE|<\\s*=?|\u2264)\\s*:?\\s*'+N+AGE+U,'g');while((m=re2.exec(s)))push(-Infinity,numOf(m[1]),m[2]);
+    const re2=new RegExp('(?:(?<![\\d,.]\\s*)ATE|INFERIOR A|INFERIOR OU IGUAL A|IGUAL OU INFERIOR A|MENOR QUE|MENOR OU IGUAL A|MENOR DO QUE|ABAIXO DE|<\\s*=?|\u2264)\\s*:?\\s*'+N+AGE+U,'g');while((m=re2.exec(s)))push(-Infinity,numOf(m[1]),m[2]);
     const re3=new RegExp('(?:SUPERIOR A|SUPERIOR OU IGUAL A|IGUAL OU SUPERIOR A|MAIOR QUE|MAIOR OU IGUAL A|MAIOR DO QUE|ACIMA DE|>\\s*=?|\u2265)\\s*:?\\s*'+N+AGE+U,'g');while((m=re3.exec(s)))push(numOf(m[1]),Infinity,m[2])});
   return out}
 function vrVal(x){const vs=String(x.v).replace(/^TXT:/,'').trim();if(/^[<>\u2264\u2265]/.test(vs))return null;const v=numOf(vs);if(isNaN(v))return null;const pm=/\((-?\d+(?:,\d+)?)%\)/.exec(vs);return {v,pct:pm?numOf(pm[1]):null}}
 function vrFit(x){const vv=vrVal(x);if(!vv)return null;const ok=[];
   for(const r of vrRanges(x)){let v=vv.v;if(r.pct){if(vv.pct==null)continue;v=vv.pct}else if(vv.pct!=null&&false){}
     const ref=isFinite(r.hi)?r.hi:r.lo;if(r.mil&&ref&&Math.abs(v/ref)>5)v=v/1000;
-    if(!(ref===0||v===0||(Math.abs(v/ref)<50&&Math.abs(ref/v)<50)))continue;ok.push({r,v})}
+    const near=b=>isFinite(b)&&(b===0||v===0||(Math.abs(v/b)<50&&Math.abs(b/v)<50));if(!(near(r.hi)||near(r.lo)))continue;ok.push({r,v})}
   return ok.length?ok:null}
-function vrFlag(x){if(!x||(x.abbr in AUTO))return null;const ok=vrFit(x);if(!ok)return null;
+function vrFlag(x){if(!x||(x.abbr in AUTO)||/^(E2|FSH|LH|TestoT|TestoL)$/.test(x.abbr))return null;if(x.abbr==='VitD'){const vs=String(x.v).replace(/^TXT:/,'').trim();const n=numOf(vs.replace(/^[<>\u2264\u2265]\s*/,''));if(isNaN(n))return null;if(/^[>\u2265]/.test(vs))return n>=100?'hi':null;return n<30?'lo':(n>100?'hi':null)}{const vs=String(x.v).replace(/^TXT:/,'').trim();const sm=/^([<>\u2264\u2265])\s*(-?\d+(?:,\d+)?)/.exec(vs);if(sm){const n=numOf(sm[2]);const rs=vrRanges(x).filter(r=>!r.pct&&[r.lo,r.hi].some(b=>isFinite(b)&&b!==0&&n/b<50&&b/n<50));if(!rs.length)return null;if(/[<\u2264]/.test(sm[1])&&rs.every(r=>isFinite(r.lo)&&n<=r.lo))return 'lo';if(/[>\u2265]/.test(sm[1])&&rs.every(r=>isFinite(r.hi)&&n>=r.hi))return 'hi';return null}}const ok=vrFit(x);if(!ok)return null;
   const abs=ok.filter(o=>!o.r.pct),vv=vrVal(x),use=abs.length?abs:(vv&&vv.pct!=null?[]:ok);if(!use.length)return null;
   if(use.some(({r,v})=>v>=r.lo&&v<=r.hi))return null;if(use.every(({r,v})=>v>r.hi))return 'hi';if(use.every(({r,v})=>v<r.lo))return 'lo';return null}
 const tok=x=>{const t=x.abbr+' '+String(x.v).replace(/^TXT:/,''),f=vrFlag(x);return {t,h:f?`<span class="hl ${f}" title="${f==='hi'?'Acima':'Abaixo'} do valor de referência">${escH(t)}</span>`:escH(t),f}};
