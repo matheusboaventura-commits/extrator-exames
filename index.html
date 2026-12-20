@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v47</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 19/12 · v48</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -865,6 +865,7 @@ function table(){const r=run();if(!r)return;compact();
   $('tab').innerHTML=h+'</tbody>';lastTSV=tsv.join('\n');$('tabWrap').style.display=ab.length?'':'none';
   if(ab.length)$('tabWrap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
+async function copyRich(txt,html){if(!txt)return;try{if(!window.ClipboardItem||!navigator.clipboard.write)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([txt],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);toast('Copiado (alterados em negrito)')}catch(e){const d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px;top:0;white-space:normal';d.innerHTML=html;document.body.appendChild(d);const r=document.createRange();r.selectNodeContents(d);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch(_){}sel.removeAllRanges();d.remove();if(ok)toast('Copiado (alterados em negrito)');else copy(txt)}}
 async function copy(txt){if(!txt)return;try{await navigator.clipboard.writeText(txt);toast('Copiado')}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'Copiado':'Selecione e copie manualmente')}}
 const SAMPLE=`Fleury Medicina e Saúde
 Paciente: PACIENTE EXEMPLO           Ficha: 0000000000
@@ -983,7 +984,7 @@ document.querySelector('.optsWrap').addEventListener('toggle',e=>{$('opts').hidd
 
 $('bEx').onclick=()=>{$('inp').value=SAMPLE;compact()};
 $('bClr').onclick=()=>{$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
-$('bCopy').onclick=()=>copy($('out').querySelector('.empty')?'':$('out').textContent);
+$('bCopy').onclick=()=>{const o=$('out');if(o.querySelector('.empty'))return;const txt=o.textContent;const c=o.cloneNode(true);c.querySelectorAll('.hl').forEach(e=>{const b=document.createElement('b');b.textContent=e.textContent;e.replaceWith(b)});const html='<div>'+c.innerHTML.split('\n').join('<br>')+'</div>';copyRich(txt,html)};
 $('bCopyT').onclick=()=>copy(lastTSV);
 for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&$('inp').value.trim())($('outT').textContent==='Exames por categoria'?categ:compact)()});
 try{for(const nm of ['df','ord','dif']){const v=localStorage.getItem('ext-'+nm);const el=v&&document.querySelector(`input[name=${nm}][value="${v}"]`);if(el)el.checked=true}}catch(e){}
