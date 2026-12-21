@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v69</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v70</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -400,19 +400,21 @@ function rdslPre(raw){
     out.push(l)}
   return out}
 function ecoGlue(l){
-  if(!l||l.length<300||!/ECO(DOPPLER)?CARDIOGRAMA/i.test(l)||!/CONCLUS[ÃA]O\s*:/i.test(l))return [l];
+  if(!l||l.length<300||!/ECO(DOPPLER)?CARDIOGRAMA/i.test(l)||!/CONCLUS[ÃA]O\s*:?/i.test(l)||!/COMENT[ÁA]RIOS|MEDIDAS/i.test(l))return [l];
   const out=['ECOCARDIOGRAMA TRANSTORACICO'];const d=/Data:\s*(\d{2}\/\d{2}\/\d{4})/.exec(l);if(d)out.push('Data: '+d[1]);
+  l=l.replace(/Nome:\s.*?(?:3003-3230\.?|$)/g,' ');
   const N='(\\d+(?:[.,]\\d+)?)';
-  [[new RegExp('FEVE\\s*\\((Teichholz|Simpson)\\)\\s*'+N+'\\s*%','i'),m=>'FRACAO DE EJECAO ('+m[1]+'): '+m[2]+' %'],
+  [[new RegExp('(?:FEVE|Fra[çc][ãa]o de Eje[çc][ãa]o)\\s*\\((Teichholz|Simpson)\\)\\s*'+N+'\\s*%','i'),m=>'FRACAO DE EJECAO ('+m[1]+'): '+m[2]+' %'],
    [new RegExp('Septo\\s*'+N+'\\s*mm','i'),m=>'SEPTO: '+m[1]+' mm'],
-   [new RegExp('Par\\.?\\s*Post\\.?\\s*'+N+'\\s*mm','i'),m=>'PAREDE POSTERIOR: '+m[1]+' mm'],
-   [new RegExp('[ÍI]nd\\.?\\s*Massa\\s*VE\\s*'+N+'\\s*g\\/m','i'),m=>'INDICE DE MASSA: '+m[1]+' g/m²'],
-   [new RegExp('Vol\\.?\\s*Indexado\\s*AE\\s*'+N+'\\s*mL\\/m','i'),m=>'VOLUME INDEXADO DO ATRIO ESQUERDO: '+m[1]+' mL/m²']
+   [new RegExp('(?:Par\\.?\\s*Post\\.?|Parede Posterior(?: do)?\\s*VE)\\s*'+N+'\\s*mm','i'),m=>'PAREDE POSTERIOR: '+m[1]+' mm'],
+   [new RegExp('[ÍI]nd(?:\\.|ice de)?\\s*Massa\\s*(?:do\\s*)?VE\\s*'+N+'\\s*gr?\\/m','i'),m=>'INDICE DE MASSA: '+m[1]+' g/m²'],
+   [new RegExp('(?:Vol\\.?\\s*Indexado\\s*AE|volume (?:indexado )?(?:do )?[áa]trio esquerdo\\s*:?)\\s*'+N+'\\s*mL\\/m','i'),m=>'VOLUME INDEXADO DO ATRIO ESQUERDO: '+m[1]+' mL/m²']
   ].forEach(([re,f])=>{const m=re.exec(l);if(m)out.push(f(m))});
-  const c=/COMENT[ÁA]RIOS\s*:(.*?)CONCLUS[ÃA]O\s*:/i.exec(l);if(c){out.push('COMENTÁRIOS:');c[1].split(/;|\.(?=\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/).map(x=>x.trim()).filter(Boolean).forEach(x=>out.push(x+'.'))}
-  const k=/CONCLUS[ÃA]O\s*:(.*?)(?:Laudo e|Revis[ãa]o por|Nome:|$)/i.exec(l);if(k){out.push('CONCLUSÃO:');out.push(k[1].trim())}
+  const c=/COMENT[ÁA]RIOS\s*:?(.*?)CONCLUS[ÃA]O\s*:?/i.exec(l);if(c){out.push('COMENTÁRIOS:');c[1].split(/;|\.(?=\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/).map(x=>x.trim()).filter(Boolean).forEach(x=>out.push(x+'.'))}
+  const k=/CONCLUS[ÃA]O\s*:?(.*?)(?:Laudo e|Revis[ãa]o por|Nome:|$)/i.exec(l);if(k){out.push('CONCLUSÃO:');out.push(k[1].trim())}
   out.push('LAUDADO POR:');return out}
 function echoParse(raw){
+  {const j=[];for(const l of raw){if(j.length&&/ECO(DOPPLER)?CARDIOGRAMA[^\n]{0,40}?(\d+)\/(\d+)Para maiores/i.test(j[j.length-1])){const m=/ECO(?:DOPPLER)?CARDIOGRAMA[^\n]{0,40}?(\d+)\/(\d+)Para maiores/i.exec(j[j.length-1]);if(+m[1]<+m[2]&&l.length>100){j[j.length-1]+=' '+l;j.push('');continue}}j.push(l)}raw=j}
   raw=raw.flatMap(ecoGlue);
   const nz=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
   const N=raw.map(nz);
@@ -506,7 +508,7 @@ function echoOne(raw,N,HDR){
   const pp=mget(/PAREDE POSTERIOR|PAREDE (LATERAL INFERIOR|INFEROLATERAL|INFERO-?LATERAL)|^EDPPVE?\b|^PP$/);if(pp)parts.push('Parede posterior '+z0(pp.v)+q(pp));
   const im=mget(/INDICE DE MASSA|MASSA (DO )?VE ?\/ ?(ASC|SC)/);if(im)parts.push('Índice de massa '+z0(im.v)+q(im));
   const vt=txt('VENT')+' '+txt('CAMARAS')+' '+txt('COMENT')+' '+txt('PRE')+' '+txt('AORTA');
-  const veS=(vt.match(/[^.]*(VENTRICULO ESQUERDO|VENTRICULOS|\bVE\b)[^.]*\./g)||[]).join(' ')||vt;
+  const veS=(vt.match(/[^.]*(VENTRICULO ESQUERDO|VENTRICULOS|BIVENTRICULAR|\bVE\b)[^.]*\./g)||[]).join(' ')||vt;
   const G=w=>/DISCRET|LEVE/.test(w)?'discreta':/MODERAD/.test(w)?'moderada':/IMPORTANT|GRAVE|ACENTUAD/.test(w)?'importante':'';
   let geom='';
   if(/REMODELAMENTO CONCENTRICO/.test(veS))geom='com remodelamento concêntrico';
@@ -518,9 +520,9 @@ function echoOne(raw,N,HDR){
   let m=/DISFUNCAO SISTOLICA (GLOBAL )?(DE GRAU |EM GRAU )?(DISCRETA|DISCRETO|LEVE|MODERADA|MODERADO|IMPORTANTE|GRAVE|ACENTUADA|ACENTUADO)/.exec(veS)||/FUNCAO SISTOLICA (GLOBAL )?(DISCRETAMENTE|LEVEMENTE|MODERADAMENTE|IMPORTANTEMENTE|ACENTUADAMENTE) (REDUZIDA|DEPRIMIDA|COMPROMETIDA|DIMINUIDA)/.exec(veS);
   if(m)func='com disfunção sistólica '+G(m[3]||m[2]);
   else if(/DISFUNCAO SISTOLICA/.test(veS))func='com disfunção sistólica';
-  else if(/(FUNCAO|DESEMPENHO) SISTOLIC[OA] (GLOBAL )?(PRESERVAD|NORMA|CONSERVAD)|FUNCAO SISTOLICA DOS (DOIS )?VENTRICULOS (DENTRO DA NORMALIDADE|PRESERVADA|NORMAL)/.test(veS))func='de função sistólica preservada';
+  else if(/(FUNCAO|DESEMPENHO) SISTOLIC[OA] (GLOBAL |BIVENTRICULAR )?(PRESERVAD|NORMA|CONSERVAD)|FUNCAO SISTOLICA DOS (DOIS )?VENTRICULOS (DENTRO DA NORMALIDADE|PRESERVADA|NORMAL)/.test(veS))func='de função sistólica preservada';
   let seg='';
-  if(/(NAO|SEM)[^.]{0,40}ALTERAC\w*[^.]{0,20}(MOBILIDADE|CONTRATILIDADE|MOTILIDADE|CONTRACAO|CONTRATIL)[^.]{0,15}SEGMENTAR|(MOBILIDADE|CONTRATILIDADE|CONTRACAO) SEGMENTAR (PRESERVADA|NORMAL|NORMAIS)/.test(veS))seg='sem alteração segmentar';
+  if(/(NAO|SEM)[^.]{0,40}ALTERAC\w*[^.]{0,20}(MOBILIDADE|CONTRATILIDADE|MOTILIDADE|CONTRACAO|CONTRATIL)[^.]{0,15}SEGMENTAR|(MOBILIDADE|CONTRATILIDADE|CONTRACAO) SEGMENTAR (PRESERVADA|NORMAL|NORMAIS)|PRESERVADA \(GLOBAL E SEGMENTAR\)/.test(veS))seg='sem alteração segmentar';
   else if(/HIPOCINESIA|ACINESIA|DISCINESIA|ALTERAC\w* (DA|NA) (MOBILIDADE|CONTRATILIDADE) SEGMENTAR/.test(vt)){const s=(vt.match(/[^.]*(HIPOCINESIA|ACINESIA|DISCINESIA|SEGMENTAR)[^.]*/)||[''])[0].trim().toLowerCase();seg='alteração segmentar: '+s}
   let dia='';{const d=/DISFUNCAO DIASTOLICA (DE |DO )?(GRAU|TIPO) ?(I{1,3}|IV|\d)/.exec(vt);if(d)dia='disfunção diastólica grau '+d[3];else if(/DISFUNCAO DIASTOLICA/.test(vt)&&!/SEM DISFUNCAO DIASTOLICA/.test(vt))dia='disfunção diastólica'}
   if(geom||func||seg){parts.push(['VE'+(geom?' '+geom:'')+(func?' '+func:''),seg,dia].filter(Boolean).join(', '))}
