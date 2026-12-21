@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v66</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v67</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -332,7 +332,7 @@ function rdParse(line,opt,GENL){
 /*ENDRD*/
 /*PF*/
 function pfParse(raw){
-  const T=raw.join('\n');if(!/SPIROMETRY|PROVA PULMONAR|ESPIROMETRIA/i.test(T)||!/FEV1|VEF1/i.test(T))return null;
+  const T=raw.join('\n');const hasRows=raw.some(l=>/^\s*FVC\s*\(L\)/i.test(l||''))&&raw.some(l=>/^\s*FEV[1Il]\s*\(L\)/i.test(l||''));if(!(/SPIROMETRY|PROVA PULMONAR|ESPIROMETRIA|PREDICTED SET|PRE-?BRONCH|LIMITE INFERIOR/i.test(T)||hasRows)||!/FEV[1Il]|VEF1/i.test(T))return null;
   const row=re=>{for(let k=0;k<raw.length;k++){const l=raw[k];const m=re.exec(l);if(m){let t=l.slice(m.index+m[0].length).trim().split(/\s+/).filter(t=>/^[+-]?\d+(?:[.,]\d+)?$/.test(t));const nx=(raw[k+1]||'').trim();if(nx&&/^[+-]?\d[\d.,]*(\s+[+-]?\d[\d.,]*)*$/.test(nx))t=t.concat(nx.split(/\s+/));return t}}return null};
   const POSTPCT=(()=>{const i=T.search(/SPIROMETRY/i);const h=i>0?T.slice(0,i):T;return (h.match(/%\s*Pred/gi)||[]).length>=2})();
   const VOL='\\((?:Pleth|He|N2)\\)';
@@ -340,8 +340,9 @@ function pfParse(raw){
     tlc=row(new RegExp('^\\s*TLC\\s*'+VOL+'\\s*\\(L\\)','i')),rv=row(new RegExp('^\\s*RV\\s*'+VOL+'\\s*\\(L\\)','i')),
     rvt=row(new RegExp('^\\s*RV\\s*\\/\\s*TLC\\s*'+VOL+'\\s*\\(%\\)','i')),dl=row(/^\s*DLCO\s*unc\b|^\s*DLCO\s*\(/i),raw_=row(/^\s*Raw\s*\(/);
   const parts=[];const pp=(t,i)=>t&&t.length>i?t[i]:null;
-  if(/Predicted set|Limite Inferior Normal/i.test(T)){const r2=re=>{for(let k=0;k<raw.length;k++){const l=raw[k];const m=re.exec(l);if(m){let t=l.slice(m.index+m[0].length).trim().split(/\s+/).filter(Boolean);if(!t.length){t=[];for(let j=k+1;j<raw.length&&t.length<7;j++){const x=raw[j].trim();if(!x)continue;if(/^[\u00a4*]*([+-]?\d[\d.,]*%?|-{2,})$/.test(x))t.push(x);else break}if(t.length<3)continue}return t.flatMap(x=>x.split(/(?<=%)(?=[-+]?\d)/)).map(t=>t.replace(/^[\u00a4*]+/,'').replace(/%$/,''))}}return null};
-    const f=r2(/^\s*FVC\s*\(L\)\**/i),e=r2(/^\s*FEV1\s*\(L\)\**/i),q=r2(/^\s*FEV1\s*\/\s*FVC\**(?!\S)/i),sv=r2(/^\s*SVC\s*\(L\)\**/i);const ok=t=>t&&/^\d/.test(t);
+  const pctRow=(()=>{const k=raw.findIndex(l=>/^\s*FVC\s*\(L\)/i.test(l||''));if(k<0)return false;const tk=[(raw[k]||'').replace(/^\s*FVC\s*\(L\)\S*/i,'')];for(let j=k+1;j<Math.min(raw.length,k+8);j++)tk.push(raw[j]||'');return /\d%/.test(tk.join(' '))&&!/Pre-?Bronch/i.test(T)})();
+  if(/Predicted set|Limite Inferior Normal/i.test(T)||pctRow){const r2=re=>{for(let k=0;k<raw.length;k++){const l=raw[k];const m=re.exec(l);if(m){let t=l.slice(m.index+m[0].length).trim().split(/\s+/).filter(Boolean);if(!t.length){t=[];for(let j=k+1;j<raw.length&&t.length<7;j++){const x=raw[j].trim();if(!x)continue;if(/^[^\d\s+-]{0,2}([+-]?\d[\d.,]*%?|-{2,})$/.test(x))t.push(x);else break}if(t.length<3)continue}return t.flatMap(x=>x.split(/(?<=%)(?=[-+]?\d)/)).map(t=>t.replace(/^[^\d\s+-]{1,2}(?=[+-]?\d)/,'').replace(/%$/,''))}}return null};
+    const f=r2(/^\s*FVC\s*\(L\)\S*/i),e=r2(/^\s*FEV[1Il]\s*\(L\)\S*/i),q=r2(/^\s*FEV[1Il]\s*\/\s*FVC\S*?(?!\S)/i),sv=r2(/^\s*SVC\s*\(L\)\S*/i);const ok=t=>t&&/^\d/.test(t);
     if(q)for(const [ix,lb] of [[2,'pr\u00e9'],[4,'p\u00f3s']])if(ok(q[ix])){const x=parseFloat(q[ix].replace(',','.'));parts.push('VEF1/CVF '+lb+'-BD '+(x<=1.5?Math.round(x*100):Math.round(x))+'%')}
     for(const [lbl,t] of [['CVF',f],['VEF1',e]]){if(!t)continue;if(ok(t[2]))parts.push(lbl+' pr\u00e9-BD '+t[2]+(ok(t[3])?' ('+t[3]+'%)':''));if(ok(t[4]))parts.push(lbl+' p\u00f3s-BD '+t[4]+(ok(t[5])?' ('+t[5]+'%)':''))}
     if(sv&&ok(sv[2]))parts.push('CVL '+sv[2]+(ok(sv[3])?' ('+sv[3]+'%)':''));
