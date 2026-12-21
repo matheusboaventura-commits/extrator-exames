@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v70</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v71</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -668,6 +668,8 @@ function glueRD(text){const pages=text.split(/\r?\n/);if(!pages.some(l=>l.length
     const k=p.indexOf('Registro HIS:');if(k>=0&&REG){const j=p.indexOf(REG,k);if(j>=0)p=p.slice(j+REG.length)}
     p=p.replace(/Visualize resultados de exames[\s\S]*?(m[ée]dico assistente\.\s*\d+\/\d+|$)/g,'');
     if(/^\s*LAUDO EVOLUTIVO/.test(p)){out.push(orig);continue}
+    {const al=/ANTICOAGULANTE L[ÚU]PICO[\s\S]*?RATIO NORMALIZADO \(PACIENTE\)\s*:\s*([\d.,]+)[\s\S]*?CONCLUS[ÃA]O\s*:\s*([^:]*?)(?=Valores de refer|Tabela|\(\*\)|Exame realizado|Hash|$)/i.exec(p);
+     if(al){const c=al[2].trim();const pos=/SUSPEITA|PRESEN|DETECTAD|POSITIV/i.test(c)&&!/N[ÃA]O DETECTAD|AUS[ÊE]NCIA|NEGATIV/i.test(c);out.push('PESQUISA DE ANTICOAGULANTE LUPICO');out.push('RESULTADO: '+(pos?'POSITIVO':'NEGATIVO'));p=p.slice(0,al.index)+p.slice(al.index+al[0].length)}}
     const newStyle=/INTERVALO DE REFER[ÊE]NCIA|RESULTADO\s*:/.test(p);if(!newStyle&&!/HEMOGRAMA|GASOMETRIA|ELEMENTOS ANORMAIS/.test(p)){out.push(orig);continue}
     for(let ch of p.split(/-{10,}/)){if(!ch.trim())continue;
       if(/^\s*HEMOGRAMA/.test(ch)){const a=ch.search(/ERITROGRAMA/),z=ch.search(/Exame realizado|Hash laudo/);if(a>=0&&unscr('HEMOGRAMA',ch.slice(a,z>a?z:undefined).replace(/ERITROGRAMA|LEUCOGRAMA|PLAQUETAS(?=Valor)|Valor de refer[êe]ncia/g,m=>' '.repeat(m.length)),['Hemácias','Hemoglobina','Hematócrito','VCM','HCM','CHCM','RDW','Leucócitos','Neutrófilos','Segmentados','Bastonetes','Linfócitos','Monócitos','Eosinófilos','Basófilos','Plaquetas'],/^(Neutr|Segm|Bast|Linf|Mon|Eos|Bas)/)){ch=ch.slice(z>0?z:ch.length)}}
@@ -678,13 +680,14 @@ function glueRD(text){const pages=text.split(/\r?\n/);if(!pages.some(l=>l.length
       ch=ch.replace(/(MATERIAL\s*:\s*(?:SANGUE TOTAL EDTA|SANGUE TOTAL|SANGUE|SORO|URINA|PLASMA|Plasma))/g,'$1\n');
       ch=ch.replace(/(SECA|C[ÁA]LCULO|COAGULOM[ÉE]TRICO|TURBIDIM[ÉE]TRICO|IMUNOTURBIDIM[ÉE]TRICO|QUIMIOLUMINESC[ÊE]NCIA|QUIMIOLUMINESCENTE|QUIMIOLUMINOM[ÉE]TRICO|SIEMENS|AUTOMATIZADO|ENZIM[ÁA]TICO|COLORIM[ÉE]TRICO|Automatizado|Autom[áa]tizado)(?=[A-ZÀ-Ú][A-ZÀ-Úa-z ()\/,.-]{1,60}:)/g,'$1\n');
       ch=ch.replace(/(Hash laudo:|Coletado em\s*\(|Liberado em\s*\(|Liberação:|Exame realizado|MATERIAL\s*:|Material\s*:|MÉTODO\s*:|Método\s*\.*\s*:|INTERVALO DE REFERÊNCIA|Valor(?:es)? de [Rr]efer[êe]ncia|Nota\s*\d*\s*:|NOTA\s*:|Notas:|Referências?\s*:|Obs\.\s*:|RESULTADO\s*:|Resultado\s*:|Fonte:|Atenção para|Novos intervalos)/g,'\n$1');
-      ch=ch.replace(/(INTERVALO DE REFERÊNCIA|Valor de referência)(?=[A-ZÀ-Ú][A-ZÀ-Úa-z ()\/,.%-]{1,60}\.*\s*:)/g,'$1\n');
+      ch=ch.replace(/(INTERVALO DE REFERÊNCIA|Valor de referência)(?=[A-ZÀ-Ú][A-ZÀ-Úa-z0-9 ()\/,.%-]{1,60}\.*\s*:)/g,'$1\n');
       if(/PROTE[ÍI]NA|SPOT/.test(ch.slice(0,80)))ch=ch.replace(/RELA[ÇC][ÃA]O:\s*([\d.,]+)\s*mg\/g de creatinina[^\n]*?(?=Nota|\n|$)/,'\n$1 mg/g creatinina\n');
       ch=ch.replace(/(TFG - TAXA DE FILTRA[ÇC][ÃA]O GLOMERULAR\.?\s*:)\s*(Superior a|Inferior a)?\s*(\d+(?:[.,]\d+)?)\s*mL\/min\/1[.,]73\s*m2.*?(?=MÉTODO|\n|$)/,(m0,a,b,c)=>'\nTFG: '+(b&&/Sup/.test(b)?'>':b?'<':'')+c+'\n');
-      ch=ch.replace(/(mg\/dL|g\/dL|mmol\/L|mEq\/L|U\/L|ng\/mL|pg\/mL|ng\/dL|mU\/L|mUI\/mL|mIU\/mL|μIU\/mL|μg\/dL|nmol\/L|mg\/L|mm\/h|segundos|creatinina)(?=[A-ZÀ-Ú][A-ZÀ-Ú0-9 ()\/,.%-]{2,70}?\s*\.*\s*:)/g,'$1\n');
+      ch=ch.replace(/(U\/mL|mg\/dL|g\/dL|mmol\/L|mEq\/L|U\/L|ng\/mL|pg\/mL|ng\/dL|mU\/L|mUI\/mL|mIU\/mL|μIU\/mL|μg\/dL|nmol\/L|mg\/L|mm\/h|segundos|creatinina)(?=[A-ZÀ-Ú][A-ZÀ-Ú0-9 ()\/,.%-]{2,70}?\s*\.*\s*:)/g,'$1\n');
       ch=ch.replace(/(?<=[a-zà-úμ0-9%³²)\].])(?=[A-ZÀ-Ú][A-ZÀ-Ú0-9 ()\/,.%-]{2,70}?\s*\.*\s*:)/g,'\n');
       ch=ch.replace(/(?<=[\dA-Za-zμ%³²])(?=(De:|De \d|Até:|Até \d|Inferior a|Superior a|Em jejum:))/g,' ');
       for(let l of ch.split('\n')){l=l.replace(/\s+$/,'');if(!l.trim())continue;
+        {const q=/^([^:]{3,80}):\s*(\d[\d.,]*)\s*(U\/mL|UR\/mL|GPL U\/mL|MPL U\/mL)?.*?(?:N[ãa]o reagente|Negativo)\.*\s*:\s*(?:Inferior a|<)\s*([\d.,]+).*?(?:Reagente|Positivo)\.*\s*:\s*(?:Superior a|>)\s*([\d.,]+)/i.exec(l);if(q&&!/^(RESULTADO|ÍNDICE|INDICE)$/i.test(q[1].trim())){const f=x=>parseFloat(x.replace(/\./g,'').replace(',','.'));const v=f(q[2]);l=q[1]+': '+(v<f(q[4])?'Não reagente':v>f(q[5])?'Reagente':'Indeterminado')+' '+q[2]+(q[3]?' '+q[3]:'')}}
         const sw=/^([^:]{1,80}:)\s*((?:De|Até|Inferior|Superior)\b.*\d.*?[A-Za-zμ%³²\]])(-?\d[\d.,]*)(\S*)$/.exec(l);if(sw)l=sw[1]+' '+sw[3]+' '+sw[4]+' '+sw[2];
         out.push(l)}}}
   return out}
