@@ -102,8 +102,8 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
   </header>
   <div class="body">
     <section class="card">
-      <div class="cardh"><h2><label for="inp">Laudo</label> <span class="det" id="det"></span></h2><button class="ghost" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpar</button></div>
-      <textarea id="inp" spellcheck="false" placeholder="No portal ou no PDF do laudo: Ctrl + A e Ctrl + C. Depois Ctrl + V aqui — pode colar vários laudos de datas diferentes."></textarea>
+      <div class="cardh"><h2><label for="inp">Laudo</label> <span class="det" id="det"></span></h2><button class="ghost" id="bFoto" title="Ler foto/print do laudo (também dá para colar a imagem com Ctrl + V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button><input type="file" id="fFoto" accept="image/*" multiple hidden><button class="ghost" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpar</button></div>
+      <textarea id="inp" spellcheck="false" placeholder="No portal ou no PDF do laudo: Ctrl + A e Ctrl + C. Depois Ctrl + V aqui — pode colar vários laudos de datas diferentes. Também dá para colar uma foto/print do laudo ou usar o botão Foto."></textarea>
     </section>
 
     <section class="card">
@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v63</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v64</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -1039,6 +1039,22 @@ function drawCharts(S,sel,r){const W=300,H=150,L=40,Rr=20,T=16,B=30;
     return `<figure class="chart" style="margin:0"><h3>${escH(a)}<span>${ref?'VR '+ref:''}</span></h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escH('Evolução de '+a)}">${g}</svg></figure>`}).join(''):'<span class="empty">Marque um ou mais exames acima.</span>'}
 $('bComp').onclick=compact;$('bCat').onclick=categ;$('bTab').onclick=table;$('bGraph').onclick=()=>{compact();graph()};
 document.querySelector('.optsWrap').addEventListener('toggle',e=>{$('opts').hidden=!e.target.open});
+const OCR={w:null,busy:false};
+function ocrLib(){return window.Tesseract?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('Não foi possível carregar o OCR (sem internet?)'));document.head.appendChild(sc)})}
+function ocrPrep(file){return new Promise((ok)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.max(1,Math.min(3,2000/Math.max(w,1)));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+  try{const d=g.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const y=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];p[i]=p[i+1]=p[i+2]=y}g.putImageData(d,0,0)}catch(e){}URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ok(file)};im.src=u})}
+async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){toast('Aguarde a leitura anterior');return}OCR.busy=true;const det=$('det'),old=det.textContent;
+  try{det.textContent='Carregando OCR…';await ocrLib();
+    if(!OCR.w)OCR.w=await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text')det.textContent='Lendo imagem… '+Math.round(m.progress*100)+'%';else if(/load|initializ/.test(m.status))det.textContent='Preparando OCR (1ª vez pode demorar)…'}});
+    await OCR.w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});
+    const out=[];for(let n=0;n<files.length;n++){det.textContent='Lendo imagem'+(files.length>1?' '+(n+1)+'/'+files.length:'')+'…';const r=await OCR.w.recognize(await ocrPrep(files[n]));out.push((r.data.text||'').replace(/[ \t]+\n/g,'\n').trim())}
+    const t=out.filter(Boolean).join('\n\n');if(!t){toast('Não encontrei texto na imagem');det.textContent=old;return}
+    const ta=$('inp');ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,'')+'\n\n':'')+t;ta.dispatchEvent(new Event('input',{bubbles:true}));det.textContent='';toast('Texto lido da imagem — confira os valores')}
+  catch(e){det.textContent=old;toast(e&&e.message?e.message:'Falha no OCR')}finally{OCR.busy=false}}
+$('bFoto').onclick=()=>$('fFoto').click();$('fFoto').onchange=e=>{ocrFiles(e.target.files);e.target.value=''};
+$('inp').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length&&!(e.clipboardData.getData('text/plain')||'').trim()){e.preventDefault();ocrFiles(it)}});
+document.addEventListener('paste',e=>{if(e.target===$('inp'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length){e.preventDefault();ocrFiles(it)}});
+$('inp').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});$('inp').addEventListener('drop',e=>{const f=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));if(f.length){e.preventDefault();ocrFiles(f)}});
 {let tmr=null;$('inp').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if($('inp').value.trim()){graph.sel=null;compact();if(!$('graphWrap').hidden)graph()}},450)})}
 
 $('bEx').onclick=()=>{$('inp').value=SAMPLE;compact()};
