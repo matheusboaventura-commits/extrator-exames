@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v64</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v65</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -354,7 +354,7 @@ function pfParse(raw){
   if(tlc&&tlc.length>=3)parts.push('CPT '+tlc[0]+' ('+tlc[2]+'%)');
   if(rv&&rv.length>=3)parts.push('VR '+rv[0]+' ('+rv[2]+'%)');
   if(rvt&&rvt.length>=3)parts.push('VR/CPT '+rvt[2]+'%');
-  if(dl&&dl.length>=3)parts.push('DLCO '+dl[2]+'%');
+  if(dl&&dl.length>=3)parts.push('DLCO '+dl[2]+'%');else if(/N[ÃA]O (FOI )?POSS[IÍ]VEL (REALIZAR|FAZER|EXECUTAR) (A )?(DLCO|DCO|DIFUS)|(DLCO|DCO|DIFUS[ÃA]O)[^.\n]{0,20}N[ÃA]O (FOI )?REALIZAD/i.test(T))parts.push('DLCO não realizada');
   if(raw_&&raw_.length>=3)parts.push('Raw '+raw_[2]+'%');
   }
   if(!parts.length)return null;
@@ -363,6 +363,7 @@ function pfParse(raw){
   return {date:dt,text:'- PFP ('+ds+'): '+parts.join(' | ')}}
 function pfAll(raw){const H=/^\s*(FUNDA[ÇC][ÃA]O ZERBINI|INSTITUTO DO CORA[ÇC][ÃA]O)\s*$/i;const st=[];let prev='';
   for(let i=0;i<raw.length;i++){const l=raw[i]||'';if(!l.trim())continue;if(H.test(l)&&!H.test(prev))st.push(i);prev=l}
+  if(st.length<2){st.length=0;for(let i=0;i<raw.length;i++)if(/^\s*Name\s*:.*\bDate\s*:\s*\d{1,2}\/\d{1,2}\/\d{2,4}/i.test(raw[i]||''))st.push(i)}
   let segs=[raw];if(st.length>=2){segs=st.map((s0,j)=>raw.slice(j===0?0:s0,j+1<st.length?st[j+1]:raw.length))}
   const out=[],seen=new Set();for(const sg of segs){const p=pfParse(sg);if(p&&!seen.has(p.text)){seen.add(p.text);out.push(p)}}
   if(!out.length&&segs.length>1){const p=pfParse(raw);if(p)out.push(p)}return out}
