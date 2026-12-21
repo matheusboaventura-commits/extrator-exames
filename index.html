@@ -867,7 +867,7 @@ function compact(){const r=run();if(!r)return;
   if(sl.length){if(ls.length)ls.push('');ls.push(...sl)}
   if(al.length){if(ls.length)ls.push('');ls.push('# Autoanticorpos:',...al)}
   if(r.p.pfp){if(ls.length)ls.push('');const pk=d=>d?d.y*1e4+d.m*100+d.d:0;const asc=val('ord')==='asc';ls.push(...[...r.p.pfp].sort((a,b)=>asc?pk(a.date)-pk(b.date):pk(b.date)-pk(a.date)).map(p=>p.text))}if(r.p.eco){if(ls.length)ls.push('');ls.push(r.p.eco.text)}if(r.p.cat){if(ls.length)ls.push('');ls.push(r.p.cat.text)}
-  show(ls.join('\n'),'Resultado compactado',(hlLine.auto=false,ls.map((l,i)=>hm.has(i)?hm.get(i):hlLine(l)).join('\n')))}
+  show(ls.join('\n'),'Resultado compactado',(hlLine.auto=false,ls.map((l,i)=>hm.has(i)?hm.get(i):String(l).split('\n').map(hlLine).join('\n')).join('\n')))}
 function categ(){const r=run();if(!r)return;
   show(r.keys.map(k=>{const g=r.groups.get(k);const by=new Map();for(const x of r.sortI([...g.items.values()])){if(!by.has(x.cat))by.set(x.cat,[]);by.get(x.cat).push(x.abbr+' '+String(x.v).replace(/^TXT:/,''))}
     return '- ('+fmt(g.d,r.f)+'):\n'+CATS.filter(c=>by.has(c.k)).map(c=>'  '+c.k+': '+by.get(c.k).join(' | ')).join('\n')}).concat(r.p.pfp?r.p.pfp.map(p=>p.text):[]).concat(r.p.eco?[r.p.eco.text]:[]).concat(r.p.cat?[r.p.cat.text]:[]).join('\n\n'),'Exames por categoria')}
