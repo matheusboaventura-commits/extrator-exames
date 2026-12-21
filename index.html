@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 20/12 · v60</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v61</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -607,17 +607,17 @@ function catParse(raw){
   if(ti<0)return null;const T=N.join(' ');
   let dt=null;for(const n of N){const m=/^DATA\s*:\s*(\d{2})\/(\d{2})\/(\d{2,4})/.exec(n);if(m){let y=+m[3];if(y<100)y+=2000;dt=m[1]+'/'+m[2]+'/'+y;break}}
   const num=re=>{const m=re.exec(T);return m?m[1].replace('.',','):null};
-  const DC=num(/(?:DEBITO CARDIACO|\bDC)\s*(?:\([^)]*\))?\s*[=:]?\s*(\d+(?:[.,]\d+)?)/);let IC=num(/(?:INDICE CARDIACO|\bIC)\b\s*(?:\([^)]*\))?\s*[=:]?\s*(?:\([^)]*\))?\s*[=:]?\s*(\d+(?:[.,]\d+)?)/);const RVP=num(/(?:RESISTENCIA VASCULAR PULMONAR|\bRVP)\b\s*(?:\([^)]*\))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)/);
+  const DC=num(/(?:DEBITO CARDIACO|\bDC)\s*(?:\([^)]*\))?\s*[=:]?\s*(\d+(?:[.,]\d+)?)/);let IC=num(/(?:INDICE CARDIACO|\bIC)\b\s*(?:\([^)]*\))?\s*[=:]?\s*(?:\([^)]*\))?\s*[=:]?\s*(\d+(?:[.,]\d+)?)/);let RVP=num(/(?:RESISTENCIA VASCULAR PULMONAR|\bRVP)\b\s*(?:\([^)]*\))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:WOOD|WU|UW|UNIDADES WOOD)/)||num(/(?:RESISTENCIA VASCULAR PULMONAR|\bRVP)\b\s*(?:\([^)]*\))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)(?!\s*(?:[.,]\d)?\s*DYN)/);if(!RVP){const d=num(/(?:RESISTENCIA VASCULAR PULMONAR|\bRVP)\b\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*DYN/);if(d)RVP=(parseFloat(d.replace(',','.'))/80).toFixed(1).replace('.',',')}
   if(!IC)IC=num(/(\d+(?:[.,]\d+)?)\s*L\s*[.\/]\s*MIN\s*[.\/]\s*M(?:2|²|\b)/);
   let icCalc=false;if(!IC&&DC){const pw=/\bPESO\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*KG/.exec(T),ph=/\bALT(?:URA)?\.?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(M|CM)\b/.exec(T);if(pw&&ph){let w=parseFloat(pw[1].replace(',','.')),h=parseFloat(ph[1].replace(',','.'));if(ph[2]==='M')h*=100;const bsa=Math.sqrt(w*h/3600);if(bsa>0.5){IC=(parseFloat(DC.replace(',','.'))/bsa).toFixed(1).replace('.',',');icCalc=true}}}
-  const LB=[['AD',/^ATRIO DIREITO$/],['VD',/^VENTRICULO DIREITO$/],['TP',/^(TRONCO PULMONAR|ARTERIA PULMONAR)$/],['CP',/^(CAPILAR PULMONAR|PRESSAO DE OCLUSAO|POAP|PCP)$/]];
+  const LB=[['AD',/^ATRIO DIREITO$/],['VD',/^VENTRICULO DIREITO$/],['TP',/^(TRONCO PULMONAR|ARTERIA PULMONAR)$/],['CP',/^(CAPILAR PULMONAR|PRESSAO DE OCLUSAO|POAP|PCP)$/],['AO',/^AORTA( ASCENDENTE| DESCENDENTE| ABDOMINAL)?$/]];
   const P={};let labs=[],lastLab=-1;
   for(let i=ti;i<N.length;i++){for(const [k,re] of LB){if(re.test(N[i])&&!labs.includes(k)){labs.push(k);lastLab=i}}}
   // row layout: label followed by numbers on same line
   for(let i=ti;i<N.length;i++)for(const [k,re] of LB){const m=new RegExp(re.source.replace(/\$$/,'')+'\\s+([\\d ,.]+)$').exec(N[i]);if(m){const ns=m[m.length-1].trim().split(/\s+/);P[k]={row:ns}}}
   let sat=null,tableEnd=lastLab;
   if(labs.length>=2&&!Object.keys(P).length){const nums=[];let j=lastLab+1;for(;j<Math.min(N.length,lastLab+30);j++){if(!N[j])continue;if(/^\d+(?:[.,]\d+)?$/.test(N[j]))nums.push(N[j].replace('.',','));else break}tableEnd=j-1;
-    const S=labs.filter(k=>k==='VD'||k==='TP'),D2=labs.filter(k=>k==='VD'),Mn=labs.filter(k=>k!=='VD');const cnt=S.length*2+D2.length+Mn.length;
+    const S=labs.filter(k=>k==='VD'||k==='TP'||k==='AO'),D2=labs.filter(k=>k==='VD'),Mn=labs.filter(k=>k!=='VD');const cnt=S.length*2+D2.length+Mn.length;
     if(nums.length>=cnt){let q=0;S.forEach(k=>(P[k]=P[k]||{}).s=nums[q++]);S.forEach(k=>P[k].d=nums[q++]);D2.forEach(k=>P[k].d2=nums[q++]);Mn.forEach(k=>(P[k]=P[k]||{}).m=nums[q++]);if(q<nums.length)sat=nums[q]}}
   else for(const k in P){const r=P[k].row;if(k==='TP'){P[k]={s:r[0],d:r[1],m:r[2]};if(r[3])sat=r[3]}else if(k==='CP'||k==='AD')P[k]={m:r[0]};else P[k]={s:r[0],d:r[1],d2:r[2]}}
   const parts=[];if(P.AD&&P.AD.m)parts.push('PAD '+P.AD.m);const tp=P.TP;if(tp&&tp.s)parts.push('PAP '+tp.s+'/'+tp.d+(tp.m?' (média '+tp.m+')':''));if(P.CP&&P.CP.m)parts.push('POAP '+P.CP.m);if(RVP)parts.push('RVP '+RVP+' WU');
