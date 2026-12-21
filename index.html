@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v67</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 21/12 · v68</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -189,7 +189,7 @@ const CATS=[
 {k:'Gasometria',c:'#3a9b8f',s:''}
 ];
 const SEC={
-U1:{cat:'Urina',pre:'U1.',s:'Dens:DENSIDADE;pH:PH;Prot:PROTEINAS,PROTEINA;Glic:GLICOSE;Cet:CETONAS,CORPOS CETONICOS;Hb:HEMOGLOBINA,SANGUE;Bil:BILIRRUBINA,BILIRRUBINAS;Urob:UROBILINOGENIO;Nit:NITRITO,NITRITOS;Leuco:LEUCOCITOS,PIOCITOS;Hem:HEMACIAS,ERITROCITOS;Cil:CILINDROS,CILINDROS HIALINOS,CILINDROS GRANULOSOS;Cel:CELULAS EPITELIAIS;Bact:BACTERIAS,FLORA BACTERIANA;Crist:CRISTAIS;Muco:MUCO,FILAMENTOS DE MUCO;Lev:LEVEDURAS'},
+U1:{cat:'Urina',pre:'U1.',s:'Dens:DENSIDADE;pH:PH;Prot:PROTEINAS,PROTEINA;Glic:GLICOSE;Cet:CETONAS,CORPOS CETONICOS;Hb:HEMOGLOBINA,SANGUE;Bil:BILIRRUBINA,BILIRRUBINAS;Urob:UROBILINOGENIO;Nit:NITRITO,NITRITOS;Leuco:LEUCOCITOS,PIOCITOS;Hem:HEMACIAS,ERITROCITOS;Cil:CILINDROS,CILINDROS HIALINOS,CILINDROS GRANULOSOS;Cel:CELULAS EPITELIAIS,CELULAS;Bact:BACTERIAS,FLORA BACTERIANA;Crist:CRISTAIS;Muco:MUCO,FILAMENTOS DE MUCO;Lev:LEVEDURAS'},
 GasoA:{cat:'Gasometria',pre:'GasoA.',s:'pH:PH;pCO2:PCO2,PRESSAO PARCIAL DE CO2;pO2:PO2,PRESSAO PARCIAL DE O2;Bic:BICARBONATO,HCO3,HCO3-,CTHCO3,BICARBONATO PADRAO;TCO2:CTCO2,TCO2,CO2 TOTAL;BE:BE,EXCESSO DE BASES,EXCESSO DE BASE,BASE EXCESS;SatO2:SATURACAO DE O2,SATURACAO DE OXIGENIO,SO2,SATO2;Lac:LACTATO,ACIDO LATICO;Na:SODIO;K:POTASSIO;Cl:CLORO,CLORETO;CaI:CALCIO IONICO,CALCIO IONIZADO;Glic:GLICOSE;AnGap:ANION GAP;Hb:HEMOGLOBINA,HB;Ht:HEMATOCRITO,HT'},
 GasoV:{cat:'Gasometria',pre:'GasoV.',s:''},
 TP:{cat:'Coagulação',pre:'',s:'AtvP:EQUIVALENTE A,ATIVIDADE,ATIVIDADE DE PROTROMBINA,ATIVIDADE PROTROMBINICA'},
@@ -644,8 +644,24 @@ function catParse(raw){
   if(!out.length)return null;
   const lines=[];for(let i=Math.max(0,ti-20);i<=Math.max(tableEnd,ti)+1&&i<N.length;i++)lines.push(i);
   return {text:out.join('\n'),lines}}
+function glueSplit(raw){const out=[];
+  for(let ln of raw){if((ln.match(/\.{3,}\s*:/g)||[]).length>=4)ln=ln.replace(/\/mL(?=[A-ZÀ-Ú])/g,'/mL; ');const lab=[...ln.matchAll(/(pH|[A-ZÀ-Ú][A-ZÀ-Ú0-9 ]{0,30}?)\s*\.{2,}\s*:/g)];let par=null;const SUB=/^(GRANULOSOS|CEREOS|C[ÉE]REOS|HEM[AÁ]TICOS|HIALINOS|LEUCOCIT[AÁ]RIOS|EPITELIAIS|MISTOS|GORDUROSOS|[AÁ]CIDO [UÚ]RICO|FOSFATOS?( AMORFOS?)?|URATOS?( AMORFOS?)?|OXALATOS?( DE C[AÁ]LCIO)?|CARBONATO.*|CISTINA|TIROSINA|LEUCINA|BILIRRUBINA)$/;if(ln.length<200||lab.length<4||!/ELEMENTOS ANORMAIS|SEDIMENTOSCOPIA|URINA/i.test(ln)){out.push(ln);continue}
+    const dm=/Cadastro\s*:\s*(?:Cl[ií]nica\s*:\s*)?(\d{2}\/\d{2}\/\d{4})/i.exec(ln)||/Coleta\s*:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(ln);if(dm)out.push('Data de coleta: '+dm[1]);
+    const head=ln.slice(0,lab[0].index);{const h=/(EAS\b[^:]*?ELEMENTOS ANORMAIS E SEDIMENTOS|URINA\s+(?:TIPO\s+)?(?:I|1)\b|ROTINA DE URINA)/i.exec(head);if(h)out.push(h[1])}
+    for(let k=0;k<lab.length;k++){const st=lab[k].index+lab[k][0].length,en=k+1<lab.length?lab[k+1].index:ln.length;let body=ln.slice(st,en);
+      if(k+1===lab.length)body=body.replace(/(Visualize|Libera|Assinad|Respons|Laborat).*$/i,'');
+      body=body.replace(/(Exame Qu[ií]mico|Sedimentoscopia|Caracteres Gerais)\s*$/i,'').trim();
+      const name=lab[k][1].trim();let v=body,ref='';
+      let m=/^(.*?)\s*(at[ée]\s+.*)$/i.exec(body);
+      if(m&&m[1]){v=m[1];ref=m[2]}else if((m=/^(.*?)(\d[\d.,]*\s+a\s+\d[\d.,]*)\s*(\S*)$/i.exec(body))){const r1=m[2].split(/\s+a\s+/);const L=r1[1].length;let pre=m[1]+r1[0];const lo=pre.slice(pre.length-L);v=pre.slice(0,pre.length-L);ref=lo+' a '+r1[1]+(m[3]?' '+m[3]:'')}
+      else if((m=/^(\S.*?\S)\s{2,}(\S.*)$/.exec(body))){v=m[1];ref=m[2]}
+      else if((m=/^([A-ZÀ-Ú][a-zà-ú]+(?: [a-zà-ú]+)*)([A-ZÀ-Ú][a-zà-ú]+(?: [a-zà-ú]+)*)$/.exec(body))){v=m[1];ref=m[2]}
+      if(/^(CILINDROS|CRISTAIS)$/.test(name))par=name;else if(par&&SUB.test(name)){if(v.trim()&&!/^(AUSENTES?|NEGATIVOS?|N[ÃA]O ENCONTRADOS?)$/i.test(v.trim()))out.push(par+': '+name.charAt(0)+name.slice(1).toLowerCase()+' '+v.trim().toLowerCase());continue}else par=null;
+      v=v.trim().replace(/^(\d+)\.(\d{1,2})$/,'$1,$2');ref=ref.replace(/;\s*$/,'');
+      if(!v)continue;out.push(name+': '+v+(ref?'   '+ref.trim():''))}}
+  return out}
 function parse(text,opt){
-  let raw=text.split(/\r?\n/);if(/rdsl\.com\.br|Hash laudo:/i.test(text))raw=rdslPre(raw);const L=raw.map(norm);
+  let raw=glueSplit(text.split(/\r?\n/));if(/rdsl\.com\.br|Hash laudo:/i.test(text))raw=rdslPre(raw);const L=raw.map(norm);
   const PFPS=pfAll(raw),PFP=PFPS.length?PFPS:null;const ECO=echoParse(raw);if(ECO)for(const i of ECO.lines)L[i]='';const CAT=catParse(raw);if(CAT)for(const i of CAT.lines)L[i]='';
   if(PFP){let on=false;for(let i=0;i<raw.length;i++){if(/INSTITUTO DO CORA|PROVA PULMONAR|SPIROMETRY|PRE-BRONCH|Predicted set|Laborat\u00f3rio de Fun\u00e7\u00e3o Pulmonar|^Espirometria/i.test(raw[i]))on=true;else if(on&&/COLETAD|DATA\s+(DA\s+)?COLETA/i.test(raw[i]))on=false;if(on)L[i]=''}}
   for(let i=0;i<L.length;i++)if(/^PERFIL\s*:\s*\S/.test(L[i]))L[i]=L[i].replace(/^PERFIL\s*:\s*/,'');
