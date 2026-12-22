@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 22/12 · v73</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 22/12 · v74</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -725,7 +725,7 @@ function parse(text,opt){
   for(let i=0;i<L.length;i++)if(/^PERFIL\s*:\s*\S/.test(L[i]))L[i]=L[i].replace(/^PERFIL\s*:\s*/,'');
   for(let i=0;i<L.length;i++){if(/^HISTORICO\b/.test(L[i])){for(let j=i+1;j<Math.min(L.length,i+25);j++){if(/^DATA$|^RESULTADO$/.test(L[j])&&j<i+4){L[j]='';continue}if(/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}$/.test(L[j])){L[j]='';let k=j+1;while(k<L.length&&!L[k])k++;if(k<L.length&&/^[<>]?\d[\d.,]*(\s+\S+)?$/.test(L[k]))L[k]=''}else if(/^(NOTA|ASSINADO|HASH)/.test(L[j]))break}L[i]=''}}
   const RDX=[];{const CATOF={};for(const e of GEN)CATOF[e.abbr]=e.cat;for(const k in SECI)for(const e of SECI[k])CATOF[e.abbr]=e.cat;
-    for(let i=0;i<raw.length;i++)if(raw[i].length>300&&/Rede D|rededor|An\u00e1lises Cl\u00ednicas/i.test(raw[i])){for(const r of rdParse(raw[i],{...opt,gasoV:/GASOMETRIA\s+VENOSA/i.test(text)},GEN))RDX.push({...r,cat:CATOF[r.abbr]||(/^Gaso/.test(r.abbr)?'Gasometria':'Metab\u00f3lico')});L[i]=''}}
+    for(let i=0;i<raw.length;i++)if(raw[i].length>300&&/Rede D|rededor|An\u00e1lises Cl\u00ednicas/i.test(raw[i])){{const isEvo=/LAUDO EVOLUTIVO/i.test(raw[i]);for(const r of rdParse(raw[i],{...opt,gasoV:/GASOMETRIA\s+VENOSA/i.test(text)},GEN))RDX.push({...r,evo:isEvo,cat:CATOF[r.abbr]||(/^Gaso/.test(r.abbr)?'Gasometria':'Metab\u00f3lico')})}L[i]=''}}
   const res=[],unk=[],used=new Set();if(PFP){let oi=0;for(const pf of PFP){if(!pf.date)continue;const dd={...pf.date,h:null,mi:null};for(const pt of pf.text.replace(/^- PFP \([^)]*\):\s*/,'').split(' | ')){const m=/^(.*?)\s+([<>]?\d[\d.,]*%?(?:\s*\(\d+%\))?)$/.exec(pt);if(!m)continue;const ab=m[1];if(ORDER[ab]==null)ORDER[ab]=5000+(oi++);res.push({abbr:ab,cat:'Função pulmonar',v:m[2],date:dd,src:''})}}}
 let date=opt.dflt,sec=null,secAge=0,lab=null,Q=[],qSign='',evo=false,lastTrail=0,urine=false;
   const isExam=n=>GEN.some(e=>e.re.test(n))||SERO.some(([r])=>r.test(n)&&/\bIG[GMA]\b/.test(n));
@@ -872,6 +872,7 @@ let date=opt.dflt,sec=null,secAge=0,lab=null,Q=[],qSign='',evo=false,lastTrail=0
   }
   {let nd=null;for(let k=res.length-1;k>=0;k--){if(res[k].date&&res[k].date!==opt.dflt)nd=res[k].date;else if(nd)res[k].date=nd}}
   {const num=v=>parseFloat(String(v).replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));for(const r of res.filter(x=>x.abbr==='U.Prot')){const dk=JSON.stringify(r.date);const c=res.find(x=>x.abbr==='U.Cr'&&JSON.stringify(x.date)===dk);if(!c||res.some(x=>x.abbr==='P/C'&&JSON.stringify(x.date)===dk))continue;if(!/MG\/DL/.test(r.src||'')||!/MG\/DL/.test(c.src||''))continue;const p=num(r.v),k=num(c.v);if(!(p>=0)||!(k>0)||/^[<>]/.test(r.v))continue;const g=p/k;res.push({abbr:'P/C',cat:r.cat,v:(g<0.1?g.toFixed(3):g.toFixed(2)).replace('.',','),date:r.date,src:''})}}
+  if(RDX.length){const dk=d=>d?d.y+'-'+d.m+'-'+d.d:'';const days=new Set(res.concat(RDX.filter(x=>!x.evo)).map(x=>dk(x.date)));const keep=RDX.filter(x=>!x.evo||(days.has(dk(x.date))&&x.abbr!=='Seg'));RDX.length=0;RDX.push(...keep)}
   if(RDX.length){res.unshift(...RDX);if(!lab)lab="Rede D'Or"}
   for(const r of res)if((r.abbr==='VDRL'||r.abbr==='AntiDNA')&&!/\b1\//.test(r.v||'')){const o=res.find(x=>x.abbr===r.abbr&&JSON.stringify(x.date)===JSON.stringify(r.date)&&/\b1\//.test(x.v||''));if(o)r.v=o.v}
   {const dk=d=>d?[d.y,d.m,d.d].join('-'):'';const num=v=>{const m=/(\d+(?:[.,]\d+)?)/.exec(String(v||''));return m&&!/[<>]/.test(String(v))?parseFloat(m[1].replace(',','.')):NaN};
