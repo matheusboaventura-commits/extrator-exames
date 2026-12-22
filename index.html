@@ -167,7 +167,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 22/12 · v72</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 22/12 · v73</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -874,6 +874,8 @@ let date=opt.dflt,sec=null,secAge=0,lab=null,Q=[],qSign='',evo=false,lastTrail=0
   {const num=v=>parseFloat(String(v).replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));for(const r of res.filter(x=>x.abbr==='U.Prot')){const dk=JSON.stringify(r.date);const c=res.find(x=>x.abbr==='U.Cr'&&JSON.stringify(x.date)===dk);if(!c||res.some(x=>x.abbr==='P/C'&&JSON.stringify(x.date)===dk))continue;if(!/MG\/DL/.test(r.src||'')||!/MG\/DL/.test(c.src||''))continue;const p=num(r.v),k=num(c.v);if(!(p>=0)||!(k>0)||/^[<>]/.test(r.v))continue;const g=p/k;res.push({abbr:'P/C',cat:r.cat,v:(g<0.1?g.toFixed(3):g.toFixed(2)).replace('.',','),date:r.date,src:''})}}
   if(RDX.length){res.unshift(...RDX);if(!lab)lab="Rede D'Or"}
   for(const r of res)if((r.abbr==='VDRL'||r.abbr==='AntiDNA')&&!/\b1\//.test(r.v||'')){const o=res.find(x=>x.abbr===r.abbr&&JSON.stringify(x.date)===JSON.stringify(r.date)&&/\b1\//.test(x.v||''));if(o)r.v=o.v}
+  {const dk=d=>d?[d.y,d.m,d.d].join('-'):'';const num=v=>{const m=/(\d+(?:[.,]\d+)?)/.exec(String(v||''));return m&&!/[<>]/.test(String(v))?parseFloat(m[1].replace(',','.')):NaN};
+   for(const p of res.filter(x=>x.abbr==='U.Prot')){const k=dk(p.date);if(res.some(x=>x.abbr==='P/C'&&dk(x.date)===k))continue;const c=res.find(x=>x.abbr==='U.Cr'&&dk(x.date)===k);if(!c)continue;const a=num(p.v),b=num(c.v);if(!(a>=0&&b>0))continue;const r=a/b;const cat=(res.find(x=>x.abbr==='U.Cr')||{}).cat;res.push({abbr:'P/C',cat,v:(r<0.1?r.toFixed(3):r.toFixed(2)).replace('.',','),date:p.date,src:'calculado: '+p.v+' / '+c.v})}}
   return {res,unk:unk.filter(([i])=>!used.has(i)).map(x=>x[1]),lab,pfp:PFP,eco:ECO,cat:CAT};
 }
 /*END*/
