@@ -33,7 +33,7 @@ button{font:inherit;font-size:14px;font-weight:500;min-height:38px;padding:0 14p
 button svg{width:16px;height:16px;flex:none}
 button.pri{background:var(--brand);border-color:var(--brand);color:var(--brandInk)}
 button.on{background:var(--brand);border-color:var(--brand);color:var(--brandInk)}
-button.ghost{color:var(--mute)}
+button.ghost{color:var(--mute)}.stash{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.stash .sc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ccd);border-radius:999px;padding:3px 6px 3px 10px;font-size:12.5px;background:var(--soft,rgba(127,127,127,.08))}.stash .sc button{border:0;background:none;padding:0 4px;cursor:pointer;font-size:14px;line-height:1;color:inherit;opacity:.7}.stash .sl{font-size:12.5px;opacity:.75}
 button:hover{filter:brightness(.97)}
 .optsWrap{position:relative}
 .optsWrap>summary{list-style:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:14px;font-weight:500}
@@ -102,8 +102,9 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
   </header>
   <div class="body">
     <section class="card">
-      <div class="cardh"><h2><label for="inp">Laudo</label> <span class="det" id="det"></span></h2><button class="ghost" id="bFoto" title="Ler foto/print do laudo (também dá para colar a imagem com Ctrl + V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button><input type="file" id="fFoto" accept="image/*" multiple hidden><button class="ghost" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpar</button></div>
+      <div class="cardh"><h2><label for="inp">Laudo</label> <span class="det" id="det"></span></h2><button class="ghost" id="bFoto" title="Ler foto/print do laudo (também dá para colar a imagem com Ctrl + V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button><input type="file" id="fFoto" accept="image/*" multiple hidden><button class="ghost" id="bAdd" title="Guarda este laudo e limpa a caixa para colar outro; o resultado junta todos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Outro laudo</button><button class="ghost" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpar</button></div>
       <textarea id="inp" spellcheck="false" placeholder="No portal ou no PDF do laudo: Ctrl + A e Ctrl + C. Depois Ctrl + V aqui — pode colar vários laudos de datas diferentes. Também dá para colar uma foto/print do laudo ou usar o botão Foto."></textarea>
+      <div id="stash" class="stash" hidden></div>
     </section>
 
     <section class="card">
@@ -167,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 22/12 · v74</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 23/12 · v75</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -216,7 +217,7 @@ const GEN=CATS.flatMap(c=>parseItems(c.s,c.k,'')).sort((x,y)=>y.len-x.len);
 const SECI={};for(const k in SEC)SECI[k]=parseItems(SEC[k].s,SEC[k].cat,SEC[k].pre);
 const ORDER={};let oi=0;for(const c of CATS){for(const part of (c.k==='Eletroforese'?SEC.EFP.s:c.s).split(';').filter(Boolean)){const a=part.split(':')[0];if(!(a in ORDER))ORDER[a]=oi++}}
 for(const k of ['U1','GasoA','GasoV'])for(const part of SEC[k].s.split(';'))ORDER[SEC[k].pre+part.split(':')[0]]=oi++;
-{const u1=Math.max(...SEC.U1.s.split(';').map(p=>ORDER['U1.'+p.split(':')[0]]));['U.Dism','P/C','U.Prot','U.Cr'].forEach((a,j)=>ORDER[a]=u1+(j+1)/10)}ORDER['AtvP']=ORDER['TP']+.5;ORDER['TTPa.R']=ORDER['TTPa']+.5;
+{const u1=Math.max(...SEC.U1.s.split(';').map(p=>ORDER['U1.'+p.split(':')[0]]));['U.Dism','P/C','U.Prot','U.Cr'].forEach((a,j)=>ORDER[a]=u1+(j+1)/10)}ORDER['AtvP']=ORDER['TP']+.5;{const b=Math.max(ORDER.Plaq,ORDER.Ret??-1e9,ORDER.RetAbs??-1e9);ORDER.PCR=b+.3;ORDER.VHS=b+.4}ORDER['TTPa.R']=ORDER['TTPa']+.5;
 const QUAL=/ALGUMAS|POUCAS|MUITAS|NAO\s+REAGENTE|REAGENTE|NEGATIV[OA]|POSITIV[OA]|AUSENTES?|PRESENTES?|INDETERMINADO|INCONCLUSIVO|NAO\s+DETECTADO|DETECTADO|NORMAIS|NORMAL|RAR[OA]S?|NUMEROS[OA]S|TRACOS|\+{1,4}/;
 const QMAP=[[/ALGUMA/,'Algumas'],[/POUCA/,'Poucas'],[/MUITA/,'Muitas'],[/NAO\s+REAGENTE/,'NR'],[/REAGENTE/,'R'],[/NEGATIV/,'Neg'],[/POSITIV/,'Pos'],[/AUSENTE/,'Aus'],[/PRESENTE/,'Pres'],[/INDETERMINADO/,'Indet'],[/INCONCLUSIVO/,'Inconcl'],[/NAO\s+DETECTADO/,'ND'],[/DETECTADO/,'Det'],[/NORMA/,'Normal'],[/RAR/,'Raros'],[/NUMEROS/,'Numerosos'],[/TRACOS/,'Traços']];
 const qabbr=q=>{for(const [r,a] of QMAP)if(r.test(q))return a;return q};
@@ -895,11 +896,20 @@ const listHtml=CATS.map(c=>{const ab=c.s?c.s.split(';').map(p=>p.split(':')[0]):
   return `<p><b><span class="cap"><i style="background:${c.c}"></i></span>${c.k}</b>${ab.join(', ')}</p>`}).join('');
 $('list').innerHTML=listHtml;
 
-let last=null,lastTSV='';
+let last=null,lastTSV='';const STASH=[];
+function parseMany(texts,opt){if(texts.length===1)return parse(texts[0],opt);const ps=texts.map(t=>parse(t,opt));const jt=k=>{const a=ps.map(p=>p[k]).filter(Boolean);return a.length?{text:a.map(x=>x.text).join('\n'),lines:[]}:null};
+  const pf=ps.flatMap(p=>p.pfp||[]);return {res:ps.flatMap(p=>p.res),unk:ps.flatMap(p=>p.unk||[]),lab:[...new Set(ps.map(p=>p.lab).filter(Boolean))].join(', ')||null,pfp:pf.length?pf:null,eco:jt('eco'),cat:jt('cat')}}
+function stashLabel(t){const n=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();let ds='';
+  try{const p=parse(t,{dif:val('dif'),dflt:null});const c=new Map();for(const r of p.res)if(r.date){const k=String(r.date.d).padStart(2,'0')+'/'+String(r.date.m).padStart(2,'0')+'/'+r.date.y;c.set(k,(c.get(k)||0)+1)}
+    const ks=[...c.keys()];if(ks.length)ds=ks.length>1?ks[0]+' +'+(ks.length-1):ks[0];else{const x=(p.pfp&&p.pfp[0]&&p.pfp[0].text)||(p.eco&&p.eco.text)||(p.cat&&p.cat.text)||'';const m=/\((\d{2}\/\d{2}\/\d{4})/.exec(x);if(m)ds=m[1]}}catch(e){}
+  const k=/ECOCARDIO|ECODOPPLER/.test(n)?'Eco':/CATETERISMO/.test(n)?'Cate':/SPIROMETRY|ESPIROMETRIA|PROVA PULMONAR/.test(n)?'PFP':'Laudo';return k+(ds?' '+ds:'')}
+function stashDraw(){const el=$('stash');if(!STASH.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+  el.innerHTML='<span class="sl">Guardados:</span>'+STASH.map((x,i)=>'<span class="sc">'+x.label.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'<button data-i="'+i+'" title="Remover este laudo" aria-label="Remover">×</button></span>').join('');
+  for(const b of el.querySelectorAll('button'))b.onclick=()=>{STASH.splice(+b.dataset.i,1);stashDraw();if(STASH.length||$('inp').value.trim())compact();else $('bClr').onclick()}}
 function run(){
-  const t=$('inp').value;if(!t.trim()){$('out').innerHTML='<span class="empty">Cole o texto de um laudo primeiro.</span>';return null}
+  const cur=$('inp').value;const texts=STASH.map(x=>x.text).concat(cur.trim()?[cur]:[]);if(!texts.length){$('out').innerHTML='<span class="empty">Cole o texto de um laudo primeiro.</span>';return null}
   const dv=$('dflt').value.split('-');const dflt=dv.length===3?{y:+dv[0],m:+dv[1],d:+dv[2],h:null,mi:null}:null;
-  const p=parse(t,{dif:val('dif'),dflt});
+  const p=parseMany(texts,{dif:val('dif'),dflt});
   const f=val('df'),ord=val('ord');
   const groups=new Map();
   const splitDays=new Set();if(f!=='h'){const seen=new Map();for(const r of p.res){if(!r.date||r.date.h==null)continue;const dk=keyOf(r.date,f)+'|'+r.abbr;const tk=keyOf(r.date,'h');if(seen.has(dk)&&seen.get(dk)!==tk)splitDays.add(keyOf(r.date,f));else if(!seen.has(dk))seen.set(dk,tk)}}
@@ -1138,13 +1148,14 @@ $('bFoto').onclick=()=>$('fFoto').click();$('fFoto').onchange=e=>{ocrFiles(e.tar
 $('inp').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length&&!(e.clipboardData.getData('text/plain')||'').trim()){e.preventDefault();ocrFiles(it)}});
 document.addEventListener('paste',e=>{if(e.target===$('inp'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length){e.preventDefault();ocrFiles(it)}});
 $('inp').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});$('inp').addEventListener('drop',e=>{const f=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));if(f.length){e.preventDefault();ocrFiles(f)}});
-{let tmr=null;$('inp').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if($('inp').value.trim()){graph.sel=null;compact();if(!$('graphWrap').hidden)graph()}},450)})}
+{let tmr=null;$('inp').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(STASH.length||$('inp').value.trim()){graph.sel=null;compact();if(!$('graphWrap').hidden)graph()}},450)})}
 
 $('bEx').onclick=()=>{$('inp').value=SAMPLE;compact()};
-$('bClr').onclick=()=>{$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
+$('bAdd').onclick=()=>{const t=$('inp').value;if(!t.trim()){toast('Cole um laudo antes');return}STASH.push({text:t,label:stashLabel(t)});$('inp').value='';stashDraw();compact();$('inp').focus();toast('Laudo guardado — cole o próximo')};
+$('bClr').onclick=()=>{STASH.length=0;stashDraw();$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
 $('bCopy').onclick=()=>{const o=$('out');if(o.querySelector('.empty'))return;const txt=o.textContent;const c=o.cloneNode(true);c.querySelectorAll('.hl').forEach(e=>{const b=document.createElement('b');b.textContent=e.textContent;e.replaceWith(b)});const html='<div>'+c.innerHTML.split('\n').join('<br>')+'</div>';copyRich(txt,html)};
 $('bCopyT').onclick=()=>copy(lastTSV);
-for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&$('inp').value.trim())($('outT').textContent==='Exames por categoria'?categ:compact)()});
+for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&(STASH.length||$('inp').value.trim()))($('outT').textContent==='Exames por categoria'?categ:compact)()});
 try{for(const nm of ['df','ord','dif']){const v=localStorage.getItem('ext-'+nm);const el=v&&document.querySelector(`input[name=${nm}][value="${v}"]`);if(el)el.checked=true}}catch(e){}
 }
 </script>
