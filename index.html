@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/ort.all.bundle.min.mjs","ppu-ocv/canvas-web":"https://cdn.jsdelivr.net/npm/ppu-ocv@4.0.1/index.canvas-web.js","ppu-ocv/web":"https://cdn.jsdelivr.net/npm/ppu-ocv@4.0.1/index.web.js","@embedpdf/pdfium":"https://cdn.jsdelivr.net/npm/@embedpdf/pdfium@2.15.1/dist/index.browser.js"}}</script>
 <title>Extrator de exames</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -134,6 +135,10 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
           <label><input type="radio" name="dif" value="abs"><span>Absoluto</span></label>
           <label><input type="radio" name="dif" value="pct"><span>%</span></label>
         </div></fieldset>
+        <fieldset><legend>Leitura de fotos (OCR)</legend><div class="seg">
+          <label><input type="radio" name="ocrEng" value="pp" checked><span>PaddleOCR</span></label>
+          <label><input type="radio" name="ocrEng" value="tess"><span>Tesseract</span></label>
+        </div></fieldset>
         <fieldset><legend><label for="dflt">Data quando o laudo não traz coleta</label></legend>
           <input type="date" id="dflt"></fieldset>
       </div>
@@ -170,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v93</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v94</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -633,14 +638,16 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     {const ls=txt.split('\n');for(let k=0;k<ls.length;k++){const m=/^\s*(\S+)/.exec(ls[k]||'');if(!m)continue;const t0=m[1].toUpperCase();if(t0==='L1-L4'||!/^L[1IL|!][1IL|!]?[-–—]?[LI1|]?[4A]$/.test(t0))continue;let nx='';for(let q=k+1;q<Math.min(ls.length,k+3);q++)if((ls[q]||'').trim()){nx=ls[q];break}if(/TOTAL\s*BMD\s*CV/i.test(nx))ls[k]=ls[k].replace(m[1],'L1-L4')}txt=ls.join('\n')}
     txt=txt.replace(/(^|\s)([0-2])\s(\d{3})(?=\s|$)/gm,'$1$2.$3');
     const tok=txt.split(/[\s\t|]+/).filter(Boolean);
-    const rows={};
+    const rows={};let ag=0,dg=0;
     for(let i=0;i<tok.length;i++){let r=nrm(tok[i]);if(!RG.test(r))continue;const nums=[],rawT=[];let j=i+1;for(;j<tok.length&&nums.length<7;j++){let x0=tok[j];rawT.push(x0);if(x0==='-'||x0==='—'){nums.push('');continue}if(/^[\dSs$OoIl|.,\-“”"]+$/.test(x0)&&/[\dSs$Oo]/.test(x0))x0=x0.replace(/[Ss$]/g,'8').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[“”"]/g,'-');const x=x0.replace(/[^\d.,\-]/g,'');if(!x||!/\d/.test(x))break;nums.push(x.replace(',','.'))}
       if(nums.length<5)continue;const [ar,bmc,bmd,t,pr,z,am]=nums;const prR=rawT[4],amR=rawT[6];if(!/^\d\.\d{3}$/.test(bmd))continue;
       const fix=(v,ref)=>{if(!v)return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;let n=parseFloat(s);if(ref!=null){n=Math.abs(n);if(ref<100)n=-n}return n};
       const cands=r=>{if(!r)return [];const o=[r];if(/[Ss$]/.test(r))o.splice(0,1,r.replace(/[Ss$]/g,'5'),r.replace(/[Ss$]/g,'8'));return o.map(x=>x.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[^\d]/g,'')).filter(x=>/^\d{2,3}$/.test(x)).map(Number).filter(x=>x>=20&&x<=200)};
       let P=null,tv=null;for(const c of cands(prR)){const v=fix(t,c);if(v!=null&&sdOk(+bmd,v,c)){P=c;tv=v;break}}if(tv==null){if(!/^-/.test(t||''))continue;tv=fix(t,null);if(tv==null)continue}
       let A=null,zv=null;for(const c of cands(amR)){const v=fix(z,c);if(v!=null&&sdOk(+bmd,v,c)){A=c;zv=v;break}}if(zv==null&&!cands(amR).length&&/^-/.test(z||'')){const v=fix(z,null);if(v!=null&&v<0)zv=v}
-      const key=r;if(!rows[key])rows[key]={bmd,t:tv,z:zv,pr:P,am:A}}
+      if(P!=null&&P!==100&&/^-?\d\.\d$/.test(t||'')){if(/^-/.test(t)===(P<100))ag++;else dg++}const zp=zv==null&&!cands(amR).length&&/^\d\.\d$/.test(z||'')?+z:null;
+      const key=r;if(!rows[key])rows[key]={bmd,t:tv,z:zv,pr:P,am:A,zp}}
+    if(ag>=3&&!dg)for(const k in rows)if(rows[k].z==null&&rows[k].zp!=null)rows[k].z=rows[k].zp;
     const keys=Object.keys(rows);if(!keys.length)continue;
     const st=site||(keys.some(k=>/^L\d/.test(k))?'sp':keys.some(k=>/NECK|TROCH/.test(k))?'hip':keys.some(k=>/1\/3|33%/.test(k))?'fa':'');
     pages_out.push({dt,dev,side,site:st,rows});for(let i=pg.a;i<pg.b;i++)used.push(i)}
@@ -1263,16 +1270,32 @@ function ocrRows(d){let W=[];
   if(!W.length&&d){const ws=d.words||[];if(!ws.length&&d.blocks)for(const b of d.blocks)for(const p of (b.paragraphs||[]))for(const l of (p.lines||[]))for(const w of (l.words||[]))ws.push(w);for(const w of ws)if(w.text&&w.bbox)W.push({x:w.bbox.x0,y:w.bbox.y0,w:w.bbox.x1-w.bbox.x0,h:w.bbox.y1-w.bbox.y0,t:w.text})}
   W.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));const L=[];for(const w of W){const cy=w.y+w.h/2;const l=L[L.length-1];if(l&&Math.abs(l.cy-cy)<Math.max(8,w.h*0.6)){l.w.push(w);l.cy=(l.cy+cy)/2}else L.push({cy,w:[w]})}
   return L.map(l=>l.w.sort((a,b)=>a.x-b.x).map(w=>w.t).join(' ')).join('\n')}
+const PP={p:null,v:'6.12.0'};
+function ppLoad(det){if(!PP.p){PP.p=(async()=>{if(det)det.textContent='Carregando PaddleOCR (1ª vez baixa ~15 MB)…';const m=await Promise.race([import('https://cdn.jsdelivr.net/npm/ppu-paddle-ocr@'+PP.v+'/web/index.js'),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar')),60000))]);
+    const s=new m.PaddleOcrService({model:m.V5_EN_MOBILE_MODEL,detection:{maxSideLength:1600,paddingVertical:0.2,paddingHorizontal:0.2},recognition:{strategy:'per-box',minimumConfidence:0.2}});await Promise.race([s.initialize(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar os modelos')),180000))]);return s})();PP.p.catch(()=>{PP.p=null})}return PP.p}
+function ppCanvas(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,3000/Math.max(w,h,1));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Imagem inválida'))};im.src=u})}
+function ppRows(rs){const W=(rs||[]).filter(r=>r&&r.text&&r.box).map(r=>({x:r.box.x,y:r.box.y,w:r.box.width,h:r.box.height,t:String(r.text).trim()})).filter(w=>w.t);
+  W.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));const L=[];for(const w of W){const cy=w.y+w.h/2;const l=L[L.length-1];if(l&&Math.abs(l.cy-cy)<Math.max(5,Math.min(l.h,w.h)*0.5)){l.w.push(w)}else L.push({cy,h:w.h,w:[w]})}
+  return L.map(l=>l.w.sort((a,b)=>a.x-b.x).map(w=>w.t).join('  ')).join('\n')}
+const isDmoTx=tx=>/T-?\s?score|BMD|Z-?\s?score|Age Matched|Peak Ref|HOLOGIC|Horizon|Lunar/i.test(tx);
+function ocrRawAdd(alts,eng){try{const el=$('ocrRaw');el.textContent=(el.textContent?el.textContent+'\n\n':'')+alts.map((x,i)=>'=== '+eng+' – leitura '+(i+1)+' ===\n'+x).join('\n');$('ocrRawW').hidden=false}catch(e){}}
+async function tessW(det){await ocrLib();if(!OCR.w)OCR.w=await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text')det.textContent='Lendo imagem… '+Math.round(m.progress*100)+'%';else if(/load|initializ/.test(m.status))det.textContent='Preparando OCR (1ª vez pode demorar)…'}});await OCR.w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});return OCR.w}
+async function tessRead(file,det){const w=await tessW(det);const r=await w.recognize(await ocrPrep(file));let tx=(r.data.text||'').replace(/[ \t]+\n/g,'\n').trim();
+  if(isDmoTx(tx)){const alts=[tx];try{await w.setParameters({tessedit_pageseg_mode:'11'})}catch(e){}
+    const modes=[null,'otsu','bg'];for(let mi=0;mi<modes.length;mi++){det.textContent='Densitometria: conferindo leitura '+(mi+1)+'/'+modes.length+'…';try{const r2=await w.recognize(await ocrPrep(file,modes[mi]),{},{text:true,tsv:true,blocks:true});alts.push(ocrRows(r2.data));alts.push(r2.data.text||'')}catch(e){}}
+    try{await w.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}
+    const mg=dmoMerge(alts);ocrRawAdd(alts,'Tesseract');if(mg)tx=mg}
+  return tx}
+async function ppRead(file,det,lbl){const s=await ppLoad(det);det.textContent='Lendo imagem'+lbl+' (PaddleOCR)…';const c=await ppCanvas(file);const A=((await s.recognize(c,{flatten:true,strategy:'per-box'}))||{}).results||[];let B=[];try{B=((await s.recognize(c,{flatten:true,strategy:'per-line'}))||{}).results||[]}catch(e){}
+  const iou=(a,b)=>{const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y),x1=Math.min(a.x+a.width,b.x+b.width),y1=Math.min(a.y+a.height,b.y+b.height);const I=Math.max(0,x1-x0)*Math.max(0,y1-y0);return I/((a.width*a.height+b.width*b.height-I)||1)};
+  const M=A.filter(r=>r&&r.box&&String(r.text||'').trim());for(const r of B){if(!r||!r.box||!String(r.text||'').trim())continue;const i=M.findIndex(q=>iou(q.box,r.box)>0.4);if(i<0)M.push(r);else if((r.confidence||0)>(M[i].confidence||0)+0.05)M[i]=r}
+  let tx=ppRows(M.filter(r=>(r.confidence==null||r.confidence>=0.3))).trim();
+  if(isDmoTx(tx)){ocrRawAdd([tx],'PaddleOCR');const mg=dmoMerge([tx]);if(mg)tx=mg}return tx}
 async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){OCR.q.push(...files);toast('Imagem na fila — será lida em seguida');return}OCR.busy=true;const det=$('det'),old=det.textContent;
-  try{det.textContent='Carregando OCR…';await ocrLib();
-    if(!OCR.w)OCR.w=await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text')det.textContent='Lendo imagem… '+Math.round(m.progress*100)+'%';else if(/load|initializ/.test(m.status))det.textContent='Preparando OCR (1ª vez pode demorar)…'}});
-    await OCR.w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});
-    const out=[];for(let n=0;n<files.length;n++){det.textContent='Lendo imagem'+(files.length>1?' '+(n+1)+'/'+files.length:'')+'…';const r=await OCR.w.recognize(await ocrPrep(files[n]));let tx=(r.data.text||'').replace(/[ \t]+\n/g,'\n').trim();
-      if(/T-?\s?score|BMD|Z-?\s?score|Age Matched|Peak Ref|HOLOGIC|Horizon|Lunar/i.test(tx)){const alts=[tx];
-        try{await OCR.w.setParameters({tessedit_pageseg_mode:'11'})}catch(e){}
-        const modes=[null,'otsu','bg'];for(let mi=0;mi<modes.length;mi++){det.textContent='Densitometria: conferindo leitura '+(mi+1)+'/'+modes.length+'…';try{const r2=await OCR.w.recognize(await ocrPrep(files[n],modes[mi]),{},{text:true,tsv:true,blocks:true});alts.push(ocrRows(r2.data));alts.push(r2.data.text||'')}catch(e){}}
-        try{await OCR.w.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}
-        const mg=dmoMerge(alts);try{const el=$('ocrRaw');el.textContent=(el.textContent?el.textContent+'\n\n':'')+alts.map((x,i)=>'=== leitura '+(i+1)+' ===\n'+x).join('\n');$('ocrRawW').hidden=false}catch(e){}if(mg)tx=mg}
+  try{let pp=(val('ocrEng')||'pp')==='pp';const out=[];
+    for(let n=0;n<files.length;n++){const lbl=files.length>1?' '+(n+1)+'/'+files.length:'';let tx=null;
+      if(pp){try{tx=await ppRead(files[n],det,lbl)}catch(e){console.warn('PaddleOCR',e);pp=false;toast('PaddleOCR indisponível — usando Tesseract')}}
+      if(tx==null){det.textContent='Lendo imagem'+lbl+'…';tx=await tessRead(files[n],det)}
       out.push(tx)}
     const t=out.filter(Boolean).join('\n\n');if(!t){toast('Não encontrei texto na imagem');det.textContent=old;return}
     const ta=$('inp');ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,'')+'\n\n':'')+t;ta.dispatchEvent(new Event('input',{bubbles:true}));det.textContent='';toast('Texto lido da imagem — confira os valores')}
@@ -1291,7 +1314,7 @@ $('bClr').onclick=()=>{for(const el of document.querySelectorAll('input[name=dmo
 $('bCopy').onclick=()=>{const o=$('out');if(o.querySelector('.empty'))return;const txt=o.textContent;const c=o.cloneNode(true);c.querySelectorAll('.hl').forEach(e=>{const b=document.createElement('b');b.textContent=e.textContent;e.replaceWith(b)});const html='<div>'+c.innerHTML.split('\n').join('<br>')+'</div>';copyRich(txt,html)};
 $('bCopyT').onclick=()=>copy(lastTSV);
 for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&(STASH.length||$('inp').value.trim()))($('outT').textContent==='Exames por categoria'?categ:compact)()});
-try{for(const nm of ['df','ord','dif','dmoSc']){const v=localStorage.getItem('ext-'+nm);const el=v&&document.querySelector(`input[name=${nm}][value="${v}"]`);if(el)el.checked=true}}catch(e){}
+try{for(const nm of ['df','ord','dif','dmoSc','ocrEng']){const v=localStorage.getItem('ext-'+nm);const el=v&&document.querySelector(`input[name=${nm}][value="${v}"]`);if(el)el.checked=true}}catch(e){}
 }
 </script>
 </body>
