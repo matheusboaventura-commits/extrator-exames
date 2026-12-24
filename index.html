@@ -175,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v96</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v97</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -624,7 +624,7 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
   const pages=starts.map((s,k)=>({a:s,b:k+1<starts.length?starts[k+1]:raw.length}));
   const RG=/^(NECK|COLO|TROCH|INTER|TOTAL|WARD'?S|L[1-4](?:[-,]L[1-4])*|1\/3|33%|UD|MID)$/;
   const nrm=t=>{let x=t.toUpperCase().replace(/[.:;]$/,'');if(x==='COLO')return 'NECK';if(/^TROC/.test(x))return 'TROCH';if(/^L[1-4ILT|!]/.test(x)&&x.length<=9){x=x.replace(/(^|[-,])L?([1-4ILT|!])(?=[-,]|$)/g,(m,a,b)=>a+'L'+(/[ILT|!]/.test(b)?'1':b))}return x};
-  const sdOk=(bmd,v,ref)=>{if(ref==null||v==null)return true;if(Math.abs(ref-100)<1)return Math.abs(v)<=0.3;if(Math.abs(v)<0.05)return false;const sd=bmd*(1-100/ref)/v;return sd>0.06&&sd<0.2};
+  const sdOk=(bmd,v,ref)=>{if(ref==null||v==null)return true;if(Math.abs(ref-100)<1)return Math.abs(v)<=0.3;if(Math.abs(v)<0.05)return false;const sd=bmd*(1-100/ref)/v;return sd>0.04&&sd<0.2};
   const lunarRow=(r,nums,rawT)=>{const bmd=nums[0];const B=+bmd;const fx=v=>{if(v==null||v==='')return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;return parseFloat(s)};
     const pct=x=>/^\d{2,3}$/.test(x||'')&&+x>=20&&+x<=200;
     if(nums.length>=5&&pct(nums[1])&&pct(nums[3])){const P=+nums[1],A=+nums[3];let t=fx(nums[2]),z=fx(nums[4]);if(t!=null){t=Math.abs(t)*(P<100?-1:1);if(Math.abs(P-100)<1)t=fx(nums[2])}if(z!=null){z=Math.abs(z)*(A<100?-1:1);if(Math.abs(A-100)<1)z=fx(nums[4])}if(t!=null&&!sdOk(B,t,P))t=null;if(z!=null&&!sdOk(B,z,A))z=null;if(t==null)return null;return {bmd,t,z,pr:P,am:A,lun:1}}
