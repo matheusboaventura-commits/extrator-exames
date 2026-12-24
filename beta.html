@@ -1272,8 +1272,8 @@ function ocrRows(d){let W=[];
   return L.map(l=>l.w.sort((a,b)=>a.x-b.x).map(w=>w.t).join(' ')).join('\n')}
 const PP={p:null,v:'6.12.0'};
 function ppLoad(det){if(!PP.p){PP.p=(async()=>{if(det)det.textContent='Carregando PaddleOCR (1ª vez baixa ~15 MB)…';const m=await Promise.race([import('https://cdn.jsdelivr.net/npm/ppu-paddle-ocr@'+PP.v+'/web/index.js'),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar')),60000))]);
-    const s=new m.PaddleOcrService({model:m.V5_EN_MOBILE_MODEL,detection:{maxSideLength:1600}});await Promise.race([s.initialize(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar os modelos')),180000))]);return s})();PP.p.catch(()=>{PP.p=null})}return PP.p}
-function ppCanvas(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;const k=Math.max(w,h)<1100?Math.min(2,1400/Math.max(w,h)):1;const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Imagem inválida'))};im.src=u})}
+    const s=new m.PaddleOcrService({model:m.V5_EN_MOBILE_MODEL,detection:{maxSideLength:1600,paddingVertical:0.2,paddingHorizontal:0.2},recognition:{strategy:'per-box',minimumConfidence:0.2}});await Promise.race([s.initialize(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar os modelos')),180000))]);return s})();PP.p.catch(()=>{PP.p=null})}return PP.p}
+function ppCanvas(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,3000/Math.max(w,h,1));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Imagem inválida'))};im.src=u})}
 function ppRows(rs){const W=(rs||[]).filter(r=>r&&r.text&&r.box).map(r=>({x:r.box.x,y:r.box.y,w:r.box.width,h:r.box.height,t:String(r.text).trim()})).filter(w=>w.t);
   W.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));const L=[];for(const w of W){const cy=w.y+w.h/2;const l=L[L.length-1];if(l&&Math.abs(l.cy-cy)<Math.max(5,Math.min(l.h,w.h)*0.5)){l.w.push(w)}else L.push({cy,h:w.h,w:[w]})}
   return L.map(l=>l.w.sort((a,b)=>a.x-b.x).map(w=>w.t).join('  ')).join('\n')}
@@ -1286,7 +1286,10 @@ async function tessRead(file,det){const w=await tessW(det);const r=await w.recog
     try{await w.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}
     const mg=dmoMerge(alts);ocrRawAdd(alts,'Tesseract');if(mg)tx=mg}
   return tx}
-async function ppRead(file,det,lbl){const s=await ppLoad(det);det.textContent='Lendo imagem'+lbl+' (PaddleOCR)…';const r=await s.recognize(await ppCanvas(file),{flatten:true});let tx=ppRows(r&&r.results).trim();
+async function ppRead(file,det,lbl){const s=await ppLoad(det);det.textContent='Lendo imagem'+lbl+' (PaddleOCR)…';const c=await ppCanvas(file);const A=((await s.recognize(c,{flatten:true,strategy:'per-box'}))||{}).results||[];let B=[];try{B=((await s.recognize(c,{flatten:true,strategy:'per-line'}))||{}).results||[]}catch(e){}
+  const iou=(a,b)=>{const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y),x1=Math.min(a.x+a.width,b.x+b.width),y1=Math.min(a.y+a.height,b.y+b.height);const I=Math.max(0,x1-x0)*Math.max(0,y1-y0);return I/((a.width*a.height+b.width*b.height-I)||1)};
+  const M=A.filter(r=>r&&r.box&&String(r.text||'').trim());for(const r of B){if(!r||!r.box||!String(r.text||'').trim())continue;const i=M.findIndex(q=>iou(q.box,r.box)>0.4);if(i<0)M.push(r);else if((r.confidence||0)>(M[i].confidence||0)+0.05)M[i]=r}
+  let tx=ppRows(M.filter(r=>(r.confidence==null||r.confidence>=0.3))).trim();
   if(isDmoTx(tx)){ocrRawAdd([tx],'PaddleOCR');const mg=dmoMerge([tx]);if(mg)tx=mg}return tx}
 async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){OCR.q.push(...files);toast('Imagem na fila — será lida em seguida');return}OCR.busy=true;const det=$('det'),old=det.textContent;
   try{let pp=(val('ocrEng')||'pp')==='pp';const out=[];
