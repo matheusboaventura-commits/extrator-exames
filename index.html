@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v80</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v81</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -610,45 +610,60 @@ function hcBlock(L,raw,i){const n=L[i].replace(/^ANTICORPOS? (?=ANTI)/,'');
       if(/CONCLUSAO/.test(t)){v=/NEGATIV/.test(t)?'Neg':/POSITIV/.test(t)?'Pos':/INCONCLUSIV|INDETERMIN/.test(t)?'Indet':null}}
     if(!v)return null;return {abbr:'AL',cat:'Autoimunidade',v,end:j}}
   return null}
-function dmoParse(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i.test(T)||!/Z-?\s?score|Zscore/i.test(T))return null;
+function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i.test(T)||!/Z-?\s?score|Zscore|AM \(Age/i.test(T))return null;
   const MON={JANUARY:1,FEBRUARY:2,MARCH:3,APRIL:4,MAY:5,JUNE:6,JULY:7,AUGUST:8,SEPTEMBER:9,OCTOBER:10,NOVEMBER:11,DECEMBER:12,JANEIRO:1,FEVEREIRO:2,MARCO:3,ABRIL:4,MAIO:5,JUNHO:6,JULHO:7,AGOSTO:8,SETEMBRO:9,OUTUBRO:10,NOVEMBRO:11,DEZEMBRO:12};
   // pages
   const starts=[];for(let i=0;i<raw.length;i++)if(/Patient Information|Informa[çc][õo]es do Paciente/i.test(raw[i]||''))starts.push(i);if(!starts.length||starts[0]!==0)starts.unshift(0);
   const pages=starts.map((s,k)=>({a:s,b:k+1<starts.length?starts[k+1]:raw.length}));
-  const RG=/^(Neck|Colo|Troch|Inter|Total|Ward'?s|L[1-4](?:\s*[-,]\s*L?[1-4])*|1\/3|33%|UD|MID)$/i;
-  const items=[];const used=[];
+  const RG=/^(NECK|COLO|TROCH|INTER|TOTAL|WARD'?S|L[1-4](?:[-,]L[1-4])*|1\/3|33%|UD|MID)$/;
+  const nrm=t=>{let x=t.toUpperCase().replace(/[.:;]$/,'');if(/^L[1-4ILT|!]/.test(x)&&x.length<=9){x=x.replace(/(^|[-,])L?([1-4ILT|!])(?=[-,]|$)/g,(m,a,b)=>a+'L'+(/[ILT|!]/.test(b)?'1':b))}return x};
+  const sdOk=(bmd,v,ref)=>{if(ref==null||v==null)return true;if(Math.abs(ref-100)<1)return Math.abs(v)<=0.3;if(Math.abs(v)<0.05)return false;const sd=bmd*(1-100/ref)/v;return sd>0.06&&sd<0.2};
+  const pages_out=[];const used=[];
   for(const pg of pages){const lines=raw.slice(pg.a,pg.b);let txt=lines.join('\n');
     const nz=txt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
     let dt=null;let m=/SCAN DATE\s*:?\s*(\d{1,2})\s+([A-Z]+)\s+(\d{4})/.exec(nz)||/(\d{1,2})\s+(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+(\d{4})/.exec(nz);
     if(m&&MON[m[2]])dt={d:+m[1],m:MON[m[2]],y:+m[3]};else if((m=/SCAN DATE\s*:?\s*(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(nz))||(m=/ANALYSIS DATE\s*:?\s*(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(nz))||(m=/(\d{2})\.(\d{2})\.(\d{4})\s+\d{2}[:.]\d{2}/.exec(nz)))dt={d:+m[1],m:+m[2],y:+m[3]};
-    const mm=/MODEL\s*:?\s*(HORIZON|DISCOVERY|DELPHI|QDR)[\s-]*([A-Z0-9]{1,4})?\b/.exec(nz)||/\b(HORIZON|DISCOVERY|DELPHI)[\s-]*([A-Z]{1,2})?\s*\(S\/?N/.exec(nz);
+    const mm=/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)[\s-]*([A-Z0-9]{1,4})?\b/.exec(nz)||/\b(HORIZON|DISCOVERY|DELPHI)[\s-]*([A-Z]{1,2})?\s*\(S\/?N/.exec(nz);
     const cap=w=>w?w.charAt(0)+w.slice(1).toLowerCase():'';
     const dev=mm?'Hologic '+cap(mm[1])+(mm[2]?' '+(mm[2].length<=2?cap(mm[2]):mm[2]):''):/HOLOGIC/.test(nz)?'Hologic':/LUNAR|PRODIGY|IDXA/.test(nz)?'GE Lunar'+(/IDXA/.test(nz)?' iDXA':/PRODIGY/.test(nz)?' Prodigy':''):'';
     const side=/RIGHT (HIP|FEMUR|FOREARM)|\bDIREIT/.test(nz)?'D':/LEFT (HIP|FEMUR|FOREARM)|\bESQUERD/.test(nz)?'E':'';
     const site=/FOREARM|RADIUS|ANTEBRA/.test(nz)?'fa':/\bHIP\b|FEMUR|FEMORAL|QUADRIL/.test(nz)?'hip':/SPINE|LOMBAR|LUMBAR/.test(nz)?'sp':'';
-    txt=txt.replace(/\b(\d)\s(\d{3})\b/g,'$1.$2');
+    txt=txt.replace(/(^|\s)([0-2])\s(\d{3})(?=\s|$)/gm,'$1$2.$3');
     const tok=txt.split(/[\s\t|]+/).filter(Boolean);
     const rows={};
-    for(let i=0;i<tok.length;i++){let r=tok[i];if(!RG.test(r))continue;const nums=[];let j=i+1;for(;j<tok.length&&nums.length<7;j++){const x=tok[j].replace(/[^\d.,\-]/g,'');if(!x||!/\d/.test(x))break;nums.push(x.replace(',','.'))}
-      if(nums.length<5)continue;const [ar,bmc,bmd,t,pr,z,am]=nums;if(!/^\d\.\d{3}$/.test(bmd))continue;const P=+pr;if(!(P>=20&&P<=200))continue;
-      const fix=(v,ref)=>{if(v==null)return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;let n=Math.abs(parseFloat(s));if(ref!=null&&ref<100)n=-n;return n};
-      const tv=fix(t,P);if(tv==null)continue;const A=am&&/^\d{2,3}$/.test(am)?+am:null;const zv=A?fix(z,A):null;
-      const key=r.toUpperCase().replace(/\s/g,'');if(!rows[key])rows[key]={bmd,t:tv,z:zv}}
+    for(let i=0;i<tok.length;i++){let r=nrm(tok[i]);if(!RG.test(r))continue;const nums=[];let j=i+1;for(;j<tok.length&&nums.length<7;j++){let x0=tok[j];if(x0==='-'||x0==='—'){nums.push('');continue}if(/^[\dSs$OoIl|.,\-“”"]+$/.test(x0)&&/[\dSs$Oo]/.test(x0))x0=x0.replace(/[Ss$]/g,'8').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[“”"]/g,'-');const x=x0.replace(/[^\d.,\-]/g,'');if(!x||!/\d/.test(x))break;nums.push(x.replace(',','.'))}
+      if(nums.length<5)continue;const [ar,bmc,bmd,t,pr,z,am]=nums;if(!/^\d\.\d{3}$/.test(bmd))continue;let P=+pr;if(!(P>=20&&P<=200))P=null;
+      const fix=(v,ref)=>{if(!v)return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;let n=parseFloat(s);if(ref!=null){n=Math.abs(n);if(ref<100)n=-n}return n};
+      if(P==null&&!/^-/.test(t||''))continue;const tv=fix(t,P);if(tv==null||!sdOk(+bmd,tv,P))continue;const A=am&&/^\d{2,3}$/.test(am)?+am:null;let zv=A?fix(z,A):null;if(zv!=null&&!sdOk(+bmd,zv,A))zv=null;
+      const key=r;if(!rows[key])rows[key]={bmd,t:tv,z:zv,pr:P,am:zv!=null?A:null}}
     const keys=Object.keys(rows);if(!keys.length)continue;
     const st=site||(keys.some(k=>/^L\d/.test(k))?'sp':keys.some(k=>/NECK|TROCH/.test(k))?'hip':keys.some(k=>/1\/3|33%/.test(k))?'fa':'');
-    const add=(lbl,r)=>items.push({dt,lbl,dev,side,...r});
-    if(st==='sp'){const k=rows['L1-L4']?'L1-L4':keys.filter(k=>/^L\d-L\d$/.test(k)).sort((a,b)=>(+b[3]-+b[1])-(+a[3]-+a[1]))[0];if(k)add(k,rows[k])}
+    pages_out.push({dt,dev,side,site:st,rows});for(let i=pg.a;i<pg.b;i++)used.push(i)}
+  return pages_out.length?{pages:pages_out,used}:null}
+function dmoParse(raw){const S=dmoScan(raw);if(!S)return null;const items=[];
+  for(const {dt,dev,side,site:st,rows} of S.pages){const keys=Object.keys(rows);const add=(lbl,r)=>items.push({dt,lbl,dev,side,...r});
+    if(st==='sp'){if(rows['L1-L4'])add('L1-L4',rows['L1-L4'])}
     else if(st==='hip'){if(rows.NECK)add('CF',rows.NECK);if(rows.TOTAL)add('FT',rows.TOTAL)}
-    else if(st==='fa'){const k=rows['1/3']?'1/3':rows['33%']?'33%':null;if(k)add('R33%',rows[k])}
-    for(let i=pg.a;i<pg.b;i++)used.push(i)}
+    else if(st==='fa'){const k=rows['1/3']?'1/3':rows['33%']?'33%':null;if(k)add('R33%',rows[k])}}
+  const used=S.used;
   if(!items.length)return null;
   const byD=new Map();for(const it of items){const k=it.dt?it.dt.y*1e4+it.dt.m*100+it.dt.d:0;if(!byD.has(k))byD.set(k,{dt:it.dt,its:[]});byD.get(k).its.push(it)}
-  const f=n=>(n<0?'-':'')+Math.abs(n).toFixed(1).replace('.',',');const out=[],res=[];const ord=l=>/^CF/.test(l)?0:/^FT/.test(l)?1:/^L/.test(l)?2:3;
+  const f=n=>(n<0?'- ':'')+Math.abs(n).toFixed(1).replace('.',',');const out=[],res=[];const ord=l=>/^CF/.test(l)?0:/^FT/.test(l)?1:/^L/.test(l)?2:3;
   for(const {dt,its} of byD.values()){const two=l=>its.filter(x=>x.lbl===l).length>1;for(const x of its)if(two(x.lbl)&&x.side)x.lbl+=' '+x.side;
     its.sort((a,b)=>ord(a.lbl)-ord(b.lbl)||a.lbl.localeCompare(b.lbl));const ds=dt?String(dt.d).padStart(2,'0')+'/'+String(dt.m).padStart(2,'0')+'/'+dt.y:'';const dev=its.map(x=>x.dev||'').sort((a,b)=>b.length-a.length)[0];
-    out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl+' '+f(x.t)+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
-    if(dt)for(const x of its){const d={...dt,h:null,mi:null};res.push({abbr:x.lbl+' T',v:f(x.t),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
+    out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2')+' '+f(x.t)+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
+    if(dt)for(const x of its){const d={...dt,h:null,mi:null};res.push({abbr:x.lbl+' T',v:f(x.t).replace('- ','-'),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
   return {text:out.join('\n'),lines:used,res}}
+function dmoMerge(texts){const scans=texts.map(t=>dmoScan(t.split(/\r?\n/))).filter(Boolean);if(!scans.length)return null;const P=new Map();
+  for(const sc of scans)for(const p of sc.pages){const k=p.site+'|'+p.side;if(!P.has(k))P.set(k,{...p,rows:{},votes:{}});const q=P.get(k);if(!q.dt&&p.dt)q.dt=p.dt;if((p.dev||'').length>(q.dev||'').length)q.dev=p.dev;
+    for(const [r,v] of Object.entries(p.rows)){const sig=v.bmd+'|'+v.t;q.votes[r]=q.votes[r]||{};const c=q.votes[r][sig]=q.votes[r][sig]||{n:0,v};c.n++;if(v.z!=null&&c.v.z==null)c.v=v}}
+  const out=[];for(const q of P.values()){const rows=Object.entries(q.votes).map(([r,vs])=>[r,Object.values(vs).sort((a,b)=>b.n-a.n)[0].v]);if(!rows.length)continue;
+    out.push('Patient Information:');if(q.dev)out.push('Model: '+q.dev);if(q.dt)out.push('Scan Date: '+String(q.dt.d).padStart(2,'0')+'.'+String(q.dt.m).padStart(2,'0')+'.'+q.dt.y);
+    out.push('Scan Type: '+(q.site==='sp'?'Lumbar Spine':q.site==='fa'?(q.side==='D'?'Right ':q.side==='E'?'Left ':'')+'Forearm':(q.side==='D'?'Right ':q.side==='E'?'Left ':'')+'Hip'));
+    out.push('Region\tArea\tBMC\tBMD\tT-score\tPR\tZ-score\tAM');const f=n=>n==null?'-':n.toFixed(1);
+    for(const [r,v] of rows)out.push([r,'0','0',v.bmd,f(v.t),v.pr!=null?v.pr:'-',v.z!=null?f(v.z):'-',v.am!=null?v.am:'-'].join('\t'));out.push('')}
+  return out.length?out.join('\n'):null}
+
 function liqParse(raw){const nz=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
   const N=raw.map(nz);const blocks=[];let date=null;
   const END=/^(\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}(:\d{2})?|PEDIDO\s*:|COLETADO EM|DIVISAO DE LABORATORIO)/;
@@ -1078,7 +1093,7 @@ function hlTok(kind,t){
     if(/^VR\b/.test(t)&&pc>120)return 'hi';
     return ''}
   if(kind==='ppd')return hlNum(t)>=5?'hi':'';
-  if(kind==='dmo'){const v=hlNum(t.replace(/^(CF|FT|L\d-L\d|R33%)(\s+[DE])?\s*/,''));return v<=-2.5?'hi':v<=-1?'lo':''}
+  if(kind==='dmo'){const v=hlNum(t.replace(/^(CF|FT|L\d\s*-\s*L\d|R33%)(\s+[DE])?\s*/,'').replace(/^-\s+/,'-'));return v<=-2.5?'hi':v<=-1?'lo':''}
   if(kind==='liq'){if(/^(Cél|Celularidade)/.test(t))return hlNum(t)>4?'hi':'';if(/^(Hem |Hemácias|Neu |Linf |Mon |Eos |Bas )/.test(t))return '';if(/^Prot/.test(t))return hlNum(t)>45?'hi':'';if(/^Glic/.test(t))return hlNum(t)<45?'lo':'';if(/^Lactato/.test(t))return hlNum(t)>2.4?'hi':'';if(/^ADA/.test(t))return hlNum(t)>9?'hi':'';if(/^[A-ZÁ-Ú]/.test(t)&&/^(Límpido|L[íi]mpido)/i.test(t))return '';if(/n[ãa]o (detectad|reagente)|negativ|aus[êe]n/i.test(t))return '';if(/^(Cultura|Bacterioscopia|Pesquisa|Antígeno|VDRL|TRM|PCR)/.test(t))return 'hi';return /^(Turv|Xanto|Hemorr|Sangu|Opal)/i.test(t)||/detectad|reagente|positiv|crescimento|cocos|bacilos|leveduras/i.test(t)?'hi':''}
   if(kind==='cat'){if(/^PAD/.test(t))return hlNum(t)>8?'hi':'';if(/^PAP/.test(t)){const m=/\(média (\d+(?:,\d+)?)\)/.exec(t);return m&&hlNum(m[1])>20?'hi':''}if(/^POAP/.test(t))return hlNum(t)>15?'hi':'';if(/^RVP/.test(t))return hlNum(t)>2?'hi':'';if(/^SatO2/.test(t))return hlNum(t.replace(/^SatO2 AP\s*/,''))<65?'lo':'';if(/^IC/.test(t))return hlNum(t)<2.2?'lo':'';return ''}
   if(kind==='eco'){
@@ -1230,13 +1245,18 @@ $('bComp').onclick=compact;$('bCat').onclick=categ;$('bTab').onclick=table;$('bG
 document.querySelector('.optsWrap').addEventListener('toggle',e=>{$('opts').hidden=!e.target.open});
 const OCR={w:null,busy:false};
 function ocrLib(){return window.Tesseract?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('Não foi possível carregar o OCR (sem internet?)'));document.head.appendChild(sc)})}
-function ocrPrep(file){return new Promise((ok)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.max(1,Math.min(3,2000/Math.max(w,1)));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  try{const d=g.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const y=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];p[i]=p[i+1]=p[i+2]=y}g.putImageData(d,0,0)}catch(e){}URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ok(file)};im.src=u})}
+function ocrPrep(file,mode){return new Promise((ok)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.max(1,Math.min(3,(mode?2400:2000)/Math.max(w,1)));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+  try{const d=g.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const y=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];p[i]=p[i+1]=p[i+2]=y}
+    if(mode){const H=new Array(256).fill(0);const n=p.length/4;for(let i=0;i<p.length;i+=4)H[p[i]|0]++;let th;if(mode==='otsu'){let sum=0;for(let i=0;i<256;i++)sum+=i*H[i];let sB=0,wB=0,best=0;th=128;for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*H[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=i}}}else{let c=0;th=0;for(let i=0;i<256;i++){c+=H[i];if(c>=n*0.05){th=i;break}}th=Math.min(200,th+3)}
+      for(let i=0;i<p.length;i+=4){const v=p[i]<th?0:255;p[i]=p[i+1]=p[i+2]=v}}
+    g.putImageData(d,0,0)}catch(e){}URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ok(file)};im.src=u})}
 async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){toast('Aguarde a leitura anterior');return}OCR.busy=true;const det=$('det'),old=det.textContent;
   try{det.textContent='Carregando OCR…';await ocrLib();
     if(!OCR.w)OCR.w=await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text')det.textContent='Lendo imagem… '+Math.round(m.progress*100)+'%';else if(/load|initializ/.test(m.status))det.textContent='Preparando OCR (1ª vez pode demorar)…'}});
     await OCR.w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});
-    const out=[];for(let n=0;n<files.length;n++){det.textContent='Lendo imagem'+(files.length>1?' '+(n+1)+'/'+files.length:'')+'…';const r=await OCR.w.recognize(await ocrPrep(files[n]));out.push((r.data.text||'').replace(/[ \t]+\n/g,'\n').trim())}
+    const out=[];for(let n=0;n<files.length;n++){det.textContent='Lendo imagem'+(files.length>1?' '+(n+1)+'/'+files.length:'')+'…';const r=await OCR.w.recognize(await ocrPrep(files[n]));let tx=(r.data.text||'').replace(/[ \t]+\n/g,'\n').trim();
+      if(/T-?\s?score|BMD/i.test(tx)&&/Z-?\s?score|Age Matched|Peak Ref/i.test(tx)){const alts=[tx];for(const md of ['otsu','bg']){det.textContent='Densitometria: conferindo leitura ('+md+')…';try{const r2=await OCR.w.recognize(await ocrPrep(files[n],md));alts.push(r2.data.text||'')}catch(e){}}const mg=dmoMerge(alts);if(mg)tx=mg}
+      out.push(tx)}
     const t=out.filter(Boolean).join('\n\n');if(!t){toast('Não encontrei texto na imagem');det.textContent=old;return}
     const ta=$('inp');ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,'')+'\n\n':'')+t;ta.dispatchEvent(new Event('input',{bubbles:true}));det.textContent='';toast('Texto lido da imagem — confira os valores')}
   catch(e){det.textContent=old;toast(e&&e.message?e.message:'Falha no OCR')}finally{OCR.busy=false}}
