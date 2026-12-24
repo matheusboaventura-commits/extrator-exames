@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v78</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v79</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -644,12 +644,13 @@ function liqParse(raw){const nz=x=>(x||'').normalize('NFD').replace(/[\u0300-\u0
           else Q.push(['x'+Q.length,T.charAt(0)+T.slice(1).toLowerCase()+': '+v])}}}
     if(pcrP.length||pcrN.length)Q.push(['pcr',[pcrP.length?'PCR '+pcrP.join(', '):'',pcrN.length?'PCR ('+pcrN.join(', ')+') não detectado':''].filter(Boolean).join(' | ')]);
     const P=[];const dOrd=['Neut','Linf','Mono','Eos','Baso','Plasm','Macr','Blastos'];const dNm={Neut:'Neu',Linf:'Linf',Mono:'Mon',Eos:'Eos',Baso:'Bas',Plasm:'Plasm',Macr:'Macr',Blastos:'Blastos'};
+    if(g.asp)P.push(g.asp.charAt(0).toUpperCase()+g.asp.slice(1).toLowerCase()+(g.cent&&nz(g.cent)!==nz(g.asp)?' (após centrifugação: '+g.cent.toLowerCase()+')':''));
     if(g.cel!=null)P.push('Celularidade '+g.cel+(diff.length?' ('+diff.slice().sort((a,b)=>dOrd.indexOf(a[0])-dOrd.indexOf(b[0])).map(([a,x])=>dNm[a]+' '+x+'%').join(' | ')+')':''));
+    if(g.hem!=null)P.push('Hemácias '+g.hem);
     if(g.prot!=null)P.push('Prot '+g.prot);if(g.glic!=null)P.push('Glic '+g.glic);if(g.lac!=null)P.push('Lactato '+g.lac);if(g.ada!=null)P.push('ADA '+g.ada);
     const q=k=>{const i=Q.findIndex(x=>x[0]===k);if(i<0)return;P.push(Q[i][1]);Q.splice(i,1)};
-    for(const k of ['cult_aer','baar','crag','pcr','trm','vdrl','gram','cult_fun','cult_mic','tinta'])q(k);for(const x of Q)P.push(x[1]);
-    if(g.hem!=null)P.push('Hemácias '+g.hem);if(g.cl!=null)P.push('Cl '+g.cl);
-    if(g.asp)P.push(g.asp.charAt(0).toUpperCase()+g.asp.slice(1).toLowerCase()+(g.cent&&nz(g.cent)!==nz(g.asp)?' (após centrifugação: '+g.cent.toLowerCase()+')':''));
+    for(const k of ['gram','cult_aer','cult_ana','cult_fun','cult_mic','baar','tinta','crag','pcr','trm','vdrl'])q(k);for(const x of Q)P.push(x[1]);
+    if(g.cl!=null)P.push('Cl '+g.cl);
     if(!P.length)continue;const ds=date?String(date.d).padStart(2,'0')+'/'+String(date.m).padStart(2,'0')+'/'+date.y:'';
     out.push('- Análise do líquor'+(ds?' ('+ds+')':'')+': '+P.join(' | ')+'.');
     if(date){const R=(a,v)=>{if(v!=null)res.push({abbr:a,v:String(v).replace('.',','),date})};R('LCR.Cél',g.cel);for(const [a,x] of diff)R('LCR.'+a+' %',x);R('LCR.Hem',g.hem);R('LCR.Prot',g.prot);R('LCR.Glic',g.glic);R('LCR.Lactato',g.lac);R('LCR.ADA',g.ada)}}
