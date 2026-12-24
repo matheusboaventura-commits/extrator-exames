@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v81</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v82</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -1243,14 +1243,14 @@ function drawCharts(S,sel,r){const W=300,H=150,L=40,Rr=20,T=16,B=30;
     return `<figure class="chart" style="margin:0"><h3>${escH(a)}<span>${ref?'VR '+ref:''}</span></h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escH('Evolução de '+a)}">${g}</svg></figure>`}).join(''):'<span class="empty">Marque um ou mais exames acima.</span>'}
 $('bComp').onclick=compact;$('bCat').onclick=categ;$('bTab').onclick=table;$('bGraph').onclick=()=>{compact();graph()};
 document.querySelector('.optsWrap').addEventListener('toggle',e=>{$('opts').hidden=!e.target.open});
-const OCR={w:null,busy:false};
+const OCR={w:null,busy:false,q:[]};
 function ocrLib(){return window.Tesseract?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('Não foi possível carregar o OCR (sem internet?)'));document.head.appendChild(sc)})}
 function ocrPrep(file,mode){return new Promise((ok)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.max(1,Math.min(3,(mode?2400:2000)/Math.max(w,1)));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
   try{const d=g.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const y=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];p[i]=p[i+1]=p[i+2]=y}
     if(mode){const H=new Array(256).fill(0);const n=p.length/4;for(let i=0;i<p.length;i+=4)H[p[i]|0]++;let th;if(mode==='otsu'){let sum=0;for(let i=0;i<256;i++)sum+=i*H[i];let sB=0,wB=0,best=0;th=128;for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*H[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=i}}}else{let c=0;th=0;for(let i=0;i<256;i++){c+=H[i];if(c>=n*0.05){th=i;break}}th=Math.min(200,th+3)}
       for(let i=0;i<p.length;i+=4){const v=p[i]<th?0:255;p[i]=p[i+1]=p[i+2]=v}}
     g.putImageData(d,0,0)}catch(e){}URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ok(file)};im.src=u})}
-async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){toast('Aguarde a leitura anterior');return}OCR.busy=true;const det=$('det'),old=det.textContent;
+async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){OCR.q.push(...files);toast('Imagem na fila — será lida em seguida');return}OCR.busy=true;const det=$('det'),old=det.textContent;
   try{det.textContent='Carregando OCR…';await ocrLib();
     if(!OCR.w)OCR.w=await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text')det.textContent='Lendo imagem… '+Math.round(m.progress*100)+'%';else if(/load|initializ/.test(m.status))det.textContent='Preparando OCR (1ª vez pode demorar)…'}});
     await OCR.w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});
@@ -1259,7 +1259,7 @@ async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type
       out.push(tx)}
     const t=out.filter(Boolean).join('\n\n');if(!t){toast('Não encontrei texto na imagem');det.textContent=old;return}
     const ta=$('inp');ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,'')+'\n\n':'')+t;ta.dispatchEvent(new Event('input',{bubbles:true}));det.textContent='';toast('Texto lido da imagem — confira os valores')}
-  catch(e){det.textContent=old;toast(e&&e.message?e.message:'Falha no OCR')}finally{OCR.busy=false}}
+  catch(e){det.textContent=old;toast(e&&e.message?e.message:'Falha no OCR')}finally{OCR.busy=false;if(OCR.q.length){const nx=OCR.q.splice(0);setTimeout(()=>ocrFiles(nx),0)}}}
 $('bFoto').onclick=()=>$('fFoto').click();$('fFoto').onchange=e=>{ocrFiles(e.target.files);e.target.value=''};
 $('inp').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length&&!(e.clipboardData.getData('text/plain')||'').trim()){e.preventDefault();ocrFiles(it)}});
 document.addEventListener('paste',e=>{if(e.target===$('inp'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length){e.preventDefault();ocrFiles(it)}});
