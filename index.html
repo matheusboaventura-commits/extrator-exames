@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 23/12 · v76</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v77</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -721,13 +721,20 @@ function glueSplit(raw){const out=[];
   return out}
 function parse(text,opt){
   let raw=hapPre(glueSplit(glueRD(text)||text.split(/\r?\n/)));if(/rdsl\.com\.br|Hash laudo:/i.test(text))raw=rdslPre(raw);const L=raw.map(norm);
-  const PFPS=pfAll(raw),PFP=PFPS.length?PFPS:null;const ECO=echoParse(raw);if(ECO)for(const i of ECO.lines)L[i]='';const CAT=catParse(raw);if(CAT)for(const i of CAT.lines)L[i]='';
+  const PFPS=pfAll(raw),PFP=PFPS.length?PFPS:null;const ECO=echoParse(raw);if(ECO)for(const i of ECO.lines)L[i]='';const CAT=(()=>{const nz=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();const TI=/CATETERISMO (CARDIACO DIREITO|DE CAMARAS (CARDIACAS )?DIREITAS|DIREITO)|CATETERISMO CARDIACO D\b/;
+    const tis=[];for(let i=0;i<raw.length;i++)if(TI.test(nz(raw[i])))tis.push(i);if(tis.length<2)return catParse(raw);
+    const st=tis.map((t,k)=>{const lo=k?tis[k-1]+1:0;let s0=t;for(let j=t;j>=Math.max(lo,t-25);j--)if(/^\s*DATA\s*:\s*\d{2}\/\d{2}\/\d{2,4}/.test(nz(raw[j]))){s0=j;break}return k?Math.max(s0,lo):0});
+    const outs=[],lines=[];st.forEach((s0,k)=>{const seg=raw.slice(s0,k+1<st.length?st[k+1]:raw.length);const c=catParse(seg);if(c&&!outs.includes(c.text)){outs.push(c.text);for(const l of c.lines)lines.push(l+s0)}});
+    return outs.length?{text:outs.join('\n'),lines}:null})();if(CAT)for(const i of CAT.lines)L[i]='';
   if(PFP){let on=false;for(let i=0;i<raw.length;i++){if(/INSTITUTO DO CORA|PROVA PULMONAR|SPIROMETRY|PRE-BRONCH|Predicted set|Laborat\u00f3rio de Fun\u00e7\u00e3o Pulmonar|^Espirometria/i.test(raw[i]))on=true;else if(on&&/COLETAD|DATA\s+(DA\s+)?COLETA/i.test(raw[i]))on=false;if(on)L[i]=''}}
   for(let i=0;i<L.length;i++)if(/^PERFIL\s*:\s*\S/.test(L[i]))L[i]=L[i].replace(/^PERFIL\s*:\s*/,'');
   for(let i=0;i<L.length;i++){if(/^HISTORICO\b/.test(L[i])){for(let j=i+1;j<Math.min(L.length,i+25);j++){if(/^DATA$|^RESULTADO$/.test(L[j])&&j<i+4){L[j]='';continue}if(/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}$/.test(L[j])){L[j]='';let k=j+1;while(k<L.length&&!L[k])k++;if(k<L.length&&/^[<>]?\d[\d.,]*(\s+\S+)?$/.test(L[k]))L[k]=''}else if(/^(NOTA|ASSINADO|HASH)/.test(L[j]))break}L[i]=''}}
   const RDX=[];{const CATOF={};for(const e of GEN)CATOF[e.abbr]=e.cat;for(const k in SECI)for(const e of SECI[k])CATOF[e.abbr]=e.cat;
     for(let i=0;i<raw.length;i++)if(raw[i].length>300&&/Rede D|rededor|An\u00e1lises Cl\u00ednicas/i.test(raw[i])){{const isEvo=/LAUDO EVOLUTIVO/i.test(raw[i]);for(const r of rdParse(raw[i],{...opt,gasoV:/GASOMETRIA\s+VENOSA/i.test(text)},GEN))RDX.push({...r,evo:isEvo,cat:CATOF[r.abbr]||(/^Gaso/.test(r.abbr)?'Gasometria':'Metab\u00f3lico')})}L[i]=''}}
   const res=[],unk=[],used=new Set();if(PFP){let oi=0;for(const pf of PFP){if(!pf.date)continue;const dd={...pf.date,h:null,mi:null};for(const pt of pf.text.replace(/^- PFP \([^)]*\):\s*/,'').split(' | ')){const m=/^(.*?)\s+([<>]?\d[\d.,]*%?(?:\s*\(\d+%\))?)$/.exec(pt);if(!m)continue;const ab=m[1];if(ORDER[ab]==null)ORDER[ab]=5000+(oi++);res.push({abbr:ab,cat:'Função pulmonar',v:m[2],date:dd,src:''})}}}
+  if(CAT){let oi=0;for(const ln of CAT.text.split('\n')){const m=/^- Cateterismo card[ií]aco direito \(([^)]*)\):\s*(.*?)\.?$/.exec(ln);if(!m)continue;const parts=m[1].split(', ');const dm=/(\d{2})\/(\d{2})\/(\d{4})/.exec(parts[0]);if(!dm)continue;const dd={d:+dm[1],m:+dm[2],y:+dm[3],h:null,mi:null};const cond=parts.slice(1).join(', ');const suf=cond?' ('+cond+')':'';
+    for(const pt of m[2].split(' | ')){let mm;const items=[];if((mm=/^PAP (\d+(?:,\d+)?)\/(\d+(?:,\d+)?)(?: \(média (\d+(?:,\d+)?)\))?/.exec(pt))){items.push(['PAP s/d',mm[1]+'/'+mm[2]]);if(mm[3])items.push(['PAPm',mm[3]])}else if((mm=/^(PAD|POAP|RVP|DC|IC|SatO2 AP)\s+(\d+(?:[.,]\d+)?)/.exec(pt)))items.push([mm[1],mm[2]+(mm[1]==='SatO2 AP'?'%':'')]);
+      for(const [a,v] of items){const ab=a+suf;if(ORDER[ab]==null)ORDER[ab]=6000+(oi++);res.push({abbr:ab,cat:'Cateterismo',v,date:dd,src:''})}}}}
 let date=opt.dflt,sec=null,secAge=0,lab=null,Q=[],qSign='',evo=false,lastTrail=0,urine=false;
   const isExam=n=>GEN.some(e=>e.re.test(n))||SERO.some(([r])=>r.test(n)&&/\bIG[GMA]\b/.test(n));
   const RANGE=/^\D{0,12}\d+(?:[.,]\d+)*\s*%?\s*(A|-|ATE)\s*\d/;
@@ -889,7 +896,7 @@ const fmt=(d,f)=>d?pad(d.d)+'/'+pad(d.m)+(f!=='d'?'/'+String(d.y).slice(-2):'')+
 const keyOf=(d,f)=>d?d.y*1e8+d.m*1e6+d.d*1e4+(f==='h'&&d.h!=null?d.h*100+d.mi:0):0;
 const val=n=>document.querySelector('input[name='+n+']:checked').value;
 const today=new Date();$('dflt').value=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
-const catColor=Object.fromEntries(CATS.map(c=>[c.k,c.c]));catColor['Função pulmonar']='#4f8fd8';
+const catColor=Object.fromEntries(CATS.map(c=>[c.k,c.c]));catColor['Função pulmonar']='#4f8fd8';catColor['Cateterismo']='#c0504d';
 $('caps').innerHTML=CATS.map(c=>`<span class="cap"><i style="background:${c.c}"></i>${c.k}</span>`).join('');
 const listHtml=CATS.map(c=>{const ab=c.s?c.s.split(';').map(p=>p.split(':')[0]):(c.k==='Urina'?SEC.U1.s.split(';').map(p=>'U1.'+p.split(':')[0]):SEC.GasoA.s.split(';').map(p=>'GasoA/V.'+p.split(':')[0]));
   if(c.k==='Eletroforese'){ab.length=0;ab.push(...SEC.EFP.s.split(';').map(p=>p.split(':')[0]).filter(a=>a!=='PT'))}
@@ -964,11 +971,11 @@ function seroLine(items){
     return sName(x.abbr)+(st?' '+st:'')+(val&&/\d/.test(val)&&st!=='não reagente'&&st!=='negativo'?' ('+val+')':'')+(st?'':' '+v+' (?)')})}
 const fmtY=d=>d?pad(d.d)+'/'+pad(d.m)+'/'+d.y:'s/d';
 function compact(){const r=run();if(!r)return;
-  const ls=[],al=[],sl=[],hm=new Map();for(const k of r.keys){const g=r.groups.get(k);const all=r.sortI([...g.items.values()]);const isS=x=>!(x.abbr in AUTO)&&x.cat==='Sorologias e infecção';const labs=all.filter(x=>!(x.abbr in AUTO)&&!isS(x)&&x.cat!=='Função pulmonar'&&!['U.Prot','U.Cr','VPM'].includes(x.abbr)),au=all.filter(x=>x.abbr in AUTO),se=all.filter(x=>isS(x)&&x.abbr!=='IGRA'&&x.abbr!=='PPD'),ig=all.filter(x=>x.abbr==='IGRA'),pp=all.filter(x=>x.abbr==='PPD');
+  const ls=[],al=[],sl=[],hm=new Map();for(const k of r.keys){const g=r.groups.get(k);const all=r.sortI([...g.items.values()]);const isS=x=>!(x.abbr in AUTO)&&x.cat==='Sorologias e infecção';const labs=all.filter(x=>!(x.abbr in AUTO)&&!isS(x)&&x.cat!=='Função pulmonar'&&x.cat!=='Cateterismo'&&!['U.Prot','U.Cr','VPM'].includes(x.abbr)),au=all.filter(x=>x.abbr in AUTO),se=all.filter(x=>isS(x)&&x.abbr!=='IGRA'&&x.abbr!=='PPD'),ig=all.filter(x=>x.abbr==='IGRA'),pp=all.filter(x=>x.abbr==='PPD');
     if(labs.length){const tk=labs.map(tok);const pre='- ('+fmt(g.d,g.split?'h':r.f)+'): ';ls.push(pre+tk.map(t=>t.t).join(' | '));hm.set(ls.length-1,escH(pre)+tk.map(t=>t.h).join(' | '))}if(se.length)sl.push('- Sorologias ('+fmtY(g.d)+'): '+seroLine(se).join(' | ')+'.');if(ig.length)sl.push('- IGRA ('+fmtY(g.d)+'): '+seroLine(ig)[0].replace(/^IGRA \(QuantiFERON\)\s*/,'').replace(/^./,c=>c.toUpperCase())+'.');if(pp.length)sl.push('- PPD ('+fmtY(g.d)+'): '+String(pp[0].v).replace(/^TXT:/,''));if(au.length)al.push('- ('+fmtY(g.d)+'): '+autoLine(au).join(' | ')+'.')}
   if(sl.length){if(ls.length)ls.push('');ls.push(...sl)}
   if(al.length){if(ls.length)ls.push('');ls.push('# Autoanticorpos:',...al)}
-  if(r.p.pfp){if(ls.length)ls.push('');const pk=d=>d?d.y*1e4+d.m*100+d.d:0;const asc=val('ord')==='asc';ls.push(...[...r.p.pfp].sort((a,b)=>asc?pk(a.date)-pk(b.date):pk(b.date)-pk(a.date)).map(p=>p.text))}if(r.p.eco){if(ls.length)ls.push('');ls.push(r.p.eco.text)}if(r.p.cat){if(ls.length)ls.push('');ls.push(r.p.cat.text)}
+  if(r.p.pfp){if(ls.length)ls.push('');const pk=d=>d?d.y*1e4+d.m*100+d.d:0;const asc=val('ord')==='asc';ls.push(...[...r.p.pfp].sort((a,b)=>asc?pk(a.date)-pk(b.date):pk(b.date)-pk(a.date)).map(p=>p.text))}if(r.p.eco){if(ls.length)ls.push('');ls.push(r.p.eco.text)}if(r.p.cat){if(ls.length)ls.push('');const pk=l=>{const m=/\((\d{2})\/(\d{2})\/(\d{4})/.exec(l);return m?+(m[3]+m[2]+m[1]):0};const asc=val('ord')==='asc';ls.push(r.p.cat.text.split('\n').map((l,i)=>[l,i]).sort((a,b)=>(asc?pk(a[0])-pk(b[0]):pk(b[0])-pk(a[0]))||a[1]-b[1]).map(x=>x[0]).join('\n'))}
   show(ls.join('\n'),'Resultado compactado',(hlLine.auto=false,ls.map((l,i)=>hm.has(i)?hm.get(i):String(l).split('\n').map(hlLine).join('\n')).join('\n')))}
 function categ(){const r=run();if(!r)return;
   show(r.keys.map(k=>{const g=r.groups.get(k);const by=new Map();for(const x of r.sortI([...g.items.values()])){if(!by.has(x.cat))by.set(x.cat,[]);by.get(x.cat).push(x.abbr+' '+String(x.v).replace(/^TXT:/,''))}
@@ -1014,7 +1021,7 @@ function table(){const r=run();if(!r)return;compact();
   const tsv=[['Exame',...heads].join('\t')];let cur=null;
   for(const a of ab){const c=rows.get(a);if(c!==cur){cur=c;h+=`<tr class="cat"><td colspan="${heads.length+1}"><i style="background:${catColor[c]}"></i>${escH(c)}</td></tr>`}
     const xs=r.keys.map(k=>r.groups.get(k).items.get(a)),vs=xs.map(x=>x?String(x.v).replace(/^TXT:/,''):'');
-    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{const f=xs[i]&&(c==='Função pulmonar'?hlTok('pfp',a+' '+v):vrFlag(xs[i]));return `<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
+    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{const f=xs[i]&&(c==='Função pulmonar'?hlTok('pfp',a+' '+v):c==='Cateterismo'?(/^PAP s\/d/.test(a)?'':hlTok('cat',/^PAPm/.test(a)?'PAP 0/0 (média '+v+')':a.replace(/ \(.*$/,'')+' '+v)):vrFlag(xs[i]));return `<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
   $('tab').innerHTML=h+'</tbody>';lastTSV=tsv.join('\n');$('tabWrap').style.display=ab.length?'':'none';
   if(ab.length)$('tabWrap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
