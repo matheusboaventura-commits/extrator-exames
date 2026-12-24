@@ -175,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v98</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v99</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -638,6 +638,8 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     const nz=txt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
     let dt=null;let m=/SCAN DATE\s*:?\s*(\d{1,2})\s+([A-Z]+)\s+(\d{4})/.exec(nz)||/(\d{1,2})\s+(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+(\d{4})/.exec(nz);
     if(m&&MON[m[2]])dt={d:+m[1],m:MON[m[2]],y:+m[3]};else if((m=/(?:MEDIDO|MEASURED|ADQUIRIDO|EXAME)\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/.exec(nz))||(m=/SCAN DATE\s*:?\s*(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(nz))||(m=/ANALYSIS DATE\s*:?\s*(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(nz))||(m=/(\d{2})\.(\d{2})\.(\d{4})\s+\d{2}[:.]\d{2}/.exec(nz)))dt={d:+m[1],m:+m[2],y:+m[3]};
+    if(!dt&&(m=/(?:^|\D)(\d{2})\/(\d{2})\/(\d{4})\s+\d{1,2}:\d{2}/.exec(nz)))dt={d:+m[1],m:+m[2],y:+m[3]};
+    if(!dt&&(m=/(?:^|\D)(20\d{2})(\d{2})(\d{2})[\s_]?\d{6}(?:\D|$)/.exec(nz)))dt={d:+m[3],m:+m[2],y:+m[1]};
     if(dt&&(dt.m<1||dt.m>12||dt.d<1||dt.d>31||dt.y<1990||dt.y>2100))dt=null;
     const mm=/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)[\s-]*(WI|CI|SL|A|C|W)?(?=[\s(\/|]|$)/.exec(nz)||/\b(HORIZON|DISCOVERY|DELPHI)[\s-]*(WI|CI|SL|A|C|W)?\s*\(?S\/?N/.exec(nz)||/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)/.exec(nz);
     const cap=w=>w?w.charAt(0)+w.slice(1).toLowerCase():'';
@@ -661,7 +663,7 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     {const L=Object.values(rows).filter(v=>v.lz!=null);const sgn=Object.values(rows).some(v=>v.neg);if(L.length&&sgn){for(const v of L){const ok=x=>x-v.t>=-0.6&&x-v.t<=3.5;v.z=ok(v.ze)?v.ze:ok(-v.ze)?-v.ze:null}}else if(L.length){const ds=L.filter(v=>v.z!=null).map(v=>v.z-v.t).sort((a,b)=>a-b);const md=ds.length?ds[ds.length>>1]:1.0;for(const v of L)if(v.z==null)v.z=Math.abs(v.lz-v.t-md)<=Math.abs(-v.lz-v.t-md)?v.lz:-v.lz}}
     if(ag>=3&&!dg)for(const k in rows)if(rows[k].z==null&&rows[k].zp!=null)rows[k].z=rows[k].zp;
     const keys=Object.keys(rows);if(!keys.length)continue;
-    const st=site||(keys.some(k=>/^L\d/.test(k))?'sp':keys.some(k=>/NECK|TROCH/.test(k))?'hip':keys.some(k=>/1\/3|33%/.test(k))?'fa':'');
+    const hasL=keys.some(k=>/^L\d/.test(k)),hasH=keys.some(k=>/NECK|TROCH|WARD/.test(k)),hasF=keys.some(k=>/^(1\/3|33%|UD|MID)$/.test(k));const st=hasF&&!hasL&&!hasH?'fa':hasL&&!hasH?'sp':hasH&&!hasL?'hip':site||(hasL?'sp':hasH?'hip':hasF?'fa':'');
     pages_out.push({dt,dev,side,site:st,rows});for(let i=pg.a;i<pg.b;i++)used.push(i)}
   {const gd=allDev.filter(Boolean).sort((a,b)=>b.length-a.length)[0];if(gd)for(const p of pages_out){const L=Object.values(p.rows).some(v=>v.lun);if((!p.dev&&(L?/Lunar/.test(gd):!/Lunar/.test(gd)))||(p.dev&&gd.startsWith(p.dev)))p.dev=gd}}
   return pages_out.length?{pages:pages_out,used}:null}
