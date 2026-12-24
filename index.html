@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v87</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v88</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -623,11 +623,12 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     const nz=txt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
     let dt=null;let m=/SCAN DATE\s*:?\s*(\d{1,2})\s+([A-Z]+)\s+(\d{4})/.exec(nz)||/(\d{1,2})\s+(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+(\d{4})/.exec(nz);
     if(m&&MON[m[2]])dt={d:+m[1],m:MON[m[2]],y:+m[3]};else if((m=/SCAN DATE\s*:?\s*(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(nz))||(m=/ANALYSIS DATE\s*:?\s*(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(nz))||(m=/(\d{2})\.(\d{2})\.(\d{4})\s+\d{2}[:.]\d{2}/.exec(nz)))dt={d:+m[1],m:+m[2],y:+m[3]};
-    const mm=/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)[\s-]*([A-Z0-9]{1,4})?\b/.exec(nz)||/\b(HORIZON|DISCOVERY|DELPHI)[\s-]*([A-Z]{1,2})?\s*\(S\/?N/.exec(nz);
+    const mm=/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)[\s-]*(WI|CI|SL|A|C|W)?(?=[\s(\/|]|$)/.exec(nz)||/\b(HORIZON|DISCOVERY|DELPHI)[\s-]*(WI|CI|SL|A|C|W)?\s*\(?S\/?N/.exec(nz)||/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)/.exec(nz);
     const cap=w=>w?w.charAt(0)+w.slice(1).toLowerCase():'';
     const dev=mm?'Hologic '+cap(mm[1])+(mm[2]?' '+(mm[2].length<=2?cap(mm[2]):mm[2]):''):/HOLOGIC/.test(nz)?'Hologic':/LUNAR|PRODIGY|IDXA/.test(nz)?'GE Lunar'+(/IDXA/.test(nz)?' iDXA':/PRODIGY/.test(nz)?' Prodigy':''):'';
     const side=/RIGHT (HIP|FEMUR|FOREARM)|\bDIREIT/.test(nz)?'D':/LEFT (HIP|FEMUR|FOREARM)|\bESQUERD/.test(nz)?'E':'';
     const site=/FOREARM|RADIUS|ANTEBRA/.test(nz)?'fa':/\bHIP\b|FEMUR|FEMORAL|QUADRIL/.test(nz)?'hip':/SPINE|LOMBAR|LUMBAR/.test(nz)?'sp':'';
+    {const ls=txt.split('\n');for(let k=0;k<ls.length;k++){const m=/^\s*(\S+)/.exec(ls[k]||'');if(!m)continue;const t0=m[1].toUpperCase();if(t0==='L1-L4'||!/^L[1IL|!][1IL|!]?[-–—]?[LI1|]?[4A]$/.test(t0))continue;let nx='';for(let q=k+1;q<Math.min(ls.length,k+3);q++)if((ls[q]||'').trim()){nx=ls[q];break}if(/TOTAL\s*BMD\s*CV/i.test(nx))ls[k]=ls[k].replace(m[1],'L1-L4')}txt=ls.join('\n')}
     txt=txt.replace(/(^|\s)([0-2])\s(\d{3})(?=\s|$)/gm,'$1$2.$3');
     const tok=txt.split(/[\s\t|]+/).filter(Boolean);
     const rows={};
