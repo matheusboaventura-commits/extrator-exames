@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v86</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v87</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -660,7 +660,7 @@ function dmoParse(raw){const S=dmoScan(raw);if(!S)return null;const items=[];
 function dmoMerge(texts){const scans=texts.map(t=>dmoScan(t.split(/\r?\n/))).filter(Boolean);if(!scans.length)return null;const P=new Map();
   for(const sc of scans)for(const p of sc.pages){const k=p.site+'|'+p.side;if(!P.has(k))P.set(k,{...p,rows:{},votes:{}});const q=P.get(k);if(!q.dt&&p.dt)q.dt=p.dt;if((p.dev||'').length>(q.dev||'').length)q.dev=p.dev;
     for(const [r,v] of Object.entries(p.rows)){const sig=v.bmd+'|'+v.t;q.votes[r]=q.votes[r]||{};const c=q.votes[r][sig]=q.votes[r][sig]||{n:0,v};c.n++;if(v.z!=null&&c.v.z==null)c.v=v}}
-  const out=[];for(const q of P.values()){const rows=Object.entries(q.votes).map(([r,vs])=>[r,Object.values(vs).sort((a,b)=>b.n-a.n)[0].v]);if(!rows.length)continue;
+  const out=[];for(const q of P.values()){const rows=Object.entries(q.votes).map(([r,vs])=>{const all=Object.values(vs);const best={...all.sort((a,b)=>b.n-a.n)[0].v};if(best.z==null){const zs={};for(const c of all)if(c.v.z!=null&&c.v.bmd===best.bmd){const k=c.v.z+'|'+c.v.am;zs[k]=zs[k]||{n:0,v:c.v};zs[k].n+=c.n}const zb=Object.values(zs).sort((a,b)=>b.n-a.n)[0];if(zb){best.z=zb.v.z;best.am=zb.v.am}}return [r,best]});if(!rows.length)continue;
     out.push('Patient Information:');if(q.dev)out.push('Model: '+q.dev);if(q.dt)out.push('Scan Date: '+String(q.dt.d).padStart(2,'0')+'.'+String(q.dt.m).padStart(2,'0')+'.'+q.dt.y);
     out.push('Scan Type: '+(q.site==='sp'?'Lumbar Spine':q.site==='fa'?(q.side==='D'?'Right ':q.side==='E'?'Left ':'')+'Forearm':(q.side==='D'?'Right ':q.side==='E'?'Left ':'')+'Hip'));
     out.push('Region\tArea\tBMC\tBMD\tT-score\tPR\tZ-score\tAM');const f=n=>n==null?'-':n.toFixed(1);
