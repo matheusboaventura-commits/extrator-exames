@@ -105,6 +105,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
       <div class="cardh"><h2><label for="inp">Laudo</label> <span class="det" id="det"></span></h2><button class="ghost" id="bFoto" title="Ler foto/print do laudo (também dá para colar a imagem com Ctrl + V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button><input type="file" id="fFoto" accept="image/*" multiple hidden><button class="ghost" id="bAdd" title="Guarda este laudo e limpa a caixa para colar outro; o resultado junta todos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Outro laudo</button><button class="ghost" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpar</button></div>
       <textarea id="inp" spellcheck="false" placeholder="No portal ou no PDF do laudo: Ctrl + A e Ctrl + C. Depois Ctrl + V aqui — pode colar vários laudos de datas diferentes. Também dá para colar uma foto/print do laudo ou usar o botão Foto."></textarea>
       <div id="stash" class="stash" hidden></div>
+      <details id="ocrRawW" hidden style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;opacity:.75">Leitura bruta do OCR (para conferência)</summary><button class="ghost" id="bOcrRaw" style="margin:4px 0">Copiar leitura bruta</button><pre id="ocrRaw" style="max-height:220px;overflow:auto;white-space:pre-wrap;font-size:11px"></pre></details>
     </section>
 
     <section class="card">
@@ -168,7 +169,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v89</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v90</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -1269,7 +1270,7 @@ async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type
         try{await OCR.w.setParameters({tessedit_pageseg_mode:'11'})}catch(e){}
         const modes=[null,'otsu','bg'];for(let mi=0;mi<modes.length;mi++){det.textContent='Densitometria: conferindo leitura '+(mi+1)+'/'+modes.length+'…';try{const r2=await OCR.w.recognize(await ocrPrep(files[n],modes[mi]),{},{text:true,tsv:true,blocks:true});alts.push(ocrRows(r2.data));alts.push(r2.data.text||'')}catch(e){}}
         try{await OCR.w.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}
-        const mg=dmoMerge(alts);if(mg)tx=mg}
+        const mg=dmoMerge(alts);try{const el=$('ocrRaw');el.textContent=(el.textContent?el.textContent+'\n\n':'')+alts.map((x,i)=>'=== leitura '+(i+1)+' ===\n'+x).join('\n');$('ocrRawW').hidden=false}catch(e){}if(mg)tx=mg}
       out.push(tx)}
     const t=out.filter(Boolean).join('\n\n');if(!t){toast('Não encontrei texto na imagem');det.textContent=old;return}
     const ta=$('inp');ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,'')+'\n\n':'')+t;ta.dispatchEvent(new Event('input',{bubbles:true}));det.textContent='';toast('Texto lido da imagem — confira os valores')}
@@ -1282,7 +1283,8 @@ $('inp').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('
 
 $('bEx').onclick=()=>{$('inp').value=SAMPLE;compact()};
 $('bAdd').onclick=()=>{const t=$('inp').value;if(!t.trim()){toast('Cole um laudo antes');return}STASH.push({text:t,label:stashLabel(t)});$('inp').value='';stashDraw();compact();$('inp').focus();toast('Laudo guardado — cole o próximo')};
-$('bClr').onclick=()=>{STASH.length=0;stashDraw();$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
+$('bOcrRaw').onclick=()=>{const t=$('ocrRaw').textContent;try{navigator.clipboard.writeText(t).then(()=>toast('Leitura bruta copiada'))}catch(e){}};
+$('bClr').onclick=()=>{try{$('ocrRaw').textContent='';$('ocrRawW').hidden=true}catch(e){}STASH.length=0;stashDraw();$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
 $('bCopy').onclick=()=>{const o=$('out');if(o.querySelector('.empty'))return;const txt=o.textContent;const c=o.cloneNode(true);c.querySelectorAll('.hl').forEach(e=>{const b=document.createElement('b');b.textContent=e.textContent;e.replaceWith(b)});const html='<div>'+c.innerHTML.split('\n').join('<br>')+'</div>';copyRich(txt,html)};
 $('bCopyT').onclick=()=>copy(lastTSV);
 for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&(STASH.length||$('inp').value.trim()))($('outT').textContent==='Exames por categoria'?categ:compact)()});
