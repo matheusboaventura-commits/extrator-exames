@@ -175,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v95</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v96</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -627,13 +627,13 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
   const sdOk=(bmd,v,ref)=>{if(ref==null||v==null)return true;if(Math.abs(ref-100)<1)return Math.abs(v)<=0.3;if(Math.abs(v)<0.05)return false;const sd=bmd*(1-100/ref)/v;return sd>0.06&&sd<0.2};
   const lunarRow=(r,nums,rawT)=>{const bmd=nums[0];const B=+bmd;const fx=v=>{if(v==null||v==='')return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;return parseFloat(s)};
     const pct=x=>/^\d{2,3}$/.test(x||'')&&+x>=20&&+x<=200;
-    if(nums.length>=5&&pct(nums[1])&&pct(nums[3])){const P=+nums[1],A=+nums[3];let t=fx(nums[2]),z=fx(nums[4]);if(t!=null){t=Math.abs(t)*(P<100?-1:1);if(Math.abs(P-100)<1)t=fx(nums[2])}if(z!=null){z=Math.abs(z)*(A<100?-1:1);if(Math.abs(A-100)<1)z=fx(nums[4])}if(t!=null&&!sdOk(B,t,P))t=null;if(z!=null&&!sdOk(B,z,A))z=null;if(t==null)return null;return {bmd,t,z,pr:P,am:A}}
+    if(nums.length>=5&&pct(nums[1])&&pct(nums[3])){const P=+nums[1],A=+nums[3];let t=fx(nums[2]),z=fx(nums[4]);if(t!=null){t=Math.abs(t)*(P<100?-1:1);if(Math.abs(P-100)<1)t=fx(nums[2])}if(z!=null){z=Math.abs(z)*(A<100?-1:1);if(Math.abs(A-100)<1)z=fx(nums[4])}if(t!=null&&!sdOk(B,t,P))t=null;if(z!=null&&!sdOk(B,z,A))z=null;if(t==null)return null;return {bmd,t,z,pr:P,am:A,lun:1}}
     const ref=/^L/.test(r)?1.17:r==='TROCH'?0.82:/1\/3|33%/.test(r)?0.87:1.0;
     let t=fx(nums[1]);if(t==null)return null;const tm=Math.abs(t);const d=ref-B;
     if(Math.abs(d)>=0.1){if(tm<0.3)return null;const sd=Math.abs(d)/tm;if(sd<0.09||sd>0.16)return null;t=d>0?-tm:tm}else if(tm>1.2)return null;
     let z=fx(nums[2]),zm=null,ze=null;if(z!=null){zm=Math.abs(z);ze=z;const ok=v=>v-t>=-0.6&&v-t<=3.5;z=ok(zm)&&ok(-zm)?null:ok(-zm)?-zm:ok(zm)?zm:null;if(z==null&&!(ok(zm)||ok(-zm)))zm=null}
-    return {bmd,t,z,pr:null,am:null,lz:zm,ze,neg:/^-/.test(nums[1]||'')||/^-/.test(nums[2]||'')}};
-  const pages_out=[];const used=[];
+    return {bmd,t,z,pr:null,am:null,lun:1,lz:zm,ze,neg:/^-/.test(nums[1]||'')||/^-/.test(nums[2]||'')}};
+  const pages_out=[];const used=[];const allDev=[];
   for(const pg of pages){const lines=raw.slice(pg.a,pg.b);let txt=lines.join('\n');
     const nz=txt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
     let dt=null;let m=/SCAN DATE\s*:?\s*(\d{1,2})\s+([A-Z]+)\s+(\d{4})/.exec(nz)||/(\d{1,2})\s+(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+(\d{4})/.exec(nz);
@@ -641,16 +641,16 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     if(dt&&(dt.m<1||dt.m>12||dt.d<1||dt.d>31||dt.y<1990||dt.y>2100))dt=null;
     const mm=/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)[\s-]*(WI|CI|SL|A|C|W)?(?=[\s(\/|]|$)/.exec(nz)||/\b(HORIZON|DISCOVERY|DELPHI)[\s-]*(WI|CI|SL|A|C|W)?\s*\(?S\/?N/.exec(nz)||/MODEL\s*:?\s*(?:HOLOGIC\s+)?(HORIZON|DISCOVERY|DELPHI|QDR)/.exec(nz);
     const cap=w=>w?w.charAt(0)+w.slice(1).toLowerCase():'';
-    const dev=mm?'Hologic '+cap(mm[1])+(mm[2]?' '+(mm[2].length<=2?cap(mm[2]):mm[2]):''):/HOLOGIC/.test(nz)?'Hologic':/LUNAR|PRODIGY|\bIDXA\b/.test(nz)?'GE Lunar'+(/\bIDXA\b/.test(nz)?' iDXA':/PRODIGY\s*(ADVANCE|PRIMO|PRO)\b/.test(nz)?' Prodigy '+cap(/PRODIGY\s*(ADVANCE|PRIMO|PRO)\b/.exec(nz)[1]):/PRODIGY/.test(nz)?' Prodigy':/\bDPX/.test(nz)?' DPX':''):'';
+    const dev=mm?'Hologic '+cap(mm[1])+(mm[2]?' '+(mm[2].length<=2?cap(mm[2]):mm[2]):''):/HOLOGIC/.test(nz)?'Hologic':/LUNAR|PRODIG\w*\s*A[DO]?\w{0,3}N[CG]E|PRODIGY|\bIDXA\b/.test(nz)?'GE Lunar'+(/\bIDXA\b/.test(nz)?' iDXA':/PRODIG\w*\s*A[DO]?\w{0,3}N[CG]E\b/.test(nz)?' Prodigy Advance':/PRODIG\w*\s*PRIMO/.test(nz)?' Prodigy Primo':/PRODIG/.test(nz)?' Prodigy':/\bDPX/.test(nz)?' DPX':''):'';
     const side=/RIGHT (HIP|FEMUR|FOREARM)|\bDIREIT/.test(nz)?'D':/LEFT (HIP|FEMUR|FOREARM)|\bESQUERD/.test(nz)?'E':'';
     const site=/FOREARM|RADIUS|ANTEBRA/.test(nz)?'fa':/\bHIP\b|FEMUR|FEMORAL|QUADRIL/.test(nz)?'hip':/SPINE|LOMBAR|LUMBAR|COLUNA/.test(nz)?'sp':'';
-    const isL=/LUNAR|PRODIGY|IDXA|GE HEALTHCARE|YA\s*T-?\s?SCORE/.test(nz)&&!/PEAK REF/.test(nz);
+    const isL=/LUNAR|PRODIGY|IDXA|GE HEALTHCARE|YA\s*T-?\s?SCORE/.test(nz)&&!/PEAK REF/.test(nz);const notH=!/PEAK REF|HOLOGIC|HORIZON|DISCOVERY|AGE MATCHED/.test(nz);allDev.push(dev);
     {const ls=txt.split('\n');for(let k=0;k<ls.length;k++){const m=/^\s*(\S+)/.exec(ls[k]||'');if(!m)continue;const t0=m[1].toUpperCase();if(t0==='L1-L4'||!/^L[1IL|!][1IL|!]?[-–—]?[LI1|]?[4A]$/.test(t0))continue;let nx='';for(let q=k+1;q<Math.min(ls.length,k+3);q++)if((ls[q]||'').trim()){nx=ls[q];break}if(/TOTAL\s*BMD\s*CV/i.test(nx))ls[k]=ls[k].replace(m[1],'L1-L4')}txt=ls.join('\n')}
     txt=txt.replace(/(^|\s)([0-2])\s(\d{3})(?=\s|$)/gm,'$1$2.$3');
     const tok=txt.split(/[\s\t|]+/).filter(Boolean);
     const rows={};let ag=0,dg=0;
     for(let i=0;i<tok.length;i++){let r=nrm(tok[i]);if(!RG.test(r))continue;const nums=[],rawT=[];let j=i+1;for(;j<tok.length&&nums.length<7;j++){let x0=tok[j];rawT.push(x0);if(x0==='-'||x0==='—'){nums.push('');continue}if(/^[\dSs$OoIl|.,\-“”"]+$/.test(x0)&&/[\dSs$Oo]/.test(x0))x0=x0.replace(/[Ss$]/g,'8').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[“”"]/g,'-');const x=x0.replace(/[^\d.,\-]/g,'');if(!x||!/\d/.test(x))break;nums.push(x.replace(',','.'))}
-      if(isL&&nums.length>=2&&/^\d\.\d{3}$/.test(nums[0])){const lr=lunarRow(r,nums,rawT);if(lr){if(!rows[r])rows[r]=lr}continue}
+      if((isL||(notH&&nums.length<=4))&&nums.length>=2&&/^\d\.\d{3}$/.test(nums[0])){const lr=lunarRow(r,nums,rawT);if(lr){if(!rows[r])rows[r]=lr}continue}
       if(nums.length<5)continue;const [ar,bmc,bmd,t,pr,z,am]=nums;const prR=rawT[4],amR=rawT[6];if(!/^\d\.\d{3}$/.test(bmd))continue;
       const fix=(v,ref)=>{if(!v)return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;let n=parseFloat(s);if(ref!=null){n=Math.abs(n);if(ref<100)n=-n}return n};
       const cands=r=>{if(!r)return [];const o=[r];if(/[Ss$]/.test(r))o.splice(0,1,r.replace(/[Ss$]/g,'5'),r.replace(/[Ss$]/g,'8'));return o.map(x=>x.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[^\d]/g,'')).filter(x=>/^\d{2,3}$/.test(x)).map(Number).filter(x=>x>=20&&x<=200)};
@@ -663,11 +663,11 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     const keys=Object.keys(rows);if(!keys.length)continue;
     const st=site||(keys.some(k=>/^L\d/.test(k))?'sp':keys.some(k=>/NECK|TROCH/.test(k))?'hip':keys.some(k=>/1\/3|33%/.test(k))?'fa':'');
     pages_out.push({dt,dev,side,site:st,rows});for(let i=pg.a;i<pg.b;i++)used.push(i)}
+  {const gd=allDev.filter(Boolean).sort((a,b)=>b.length-a.length)[0];if(gd)for(const p of pages_out){const L=Object.values(p.rows).some(v=>v.lun);if((!p.dev&&(L?/Lunar/.test(gd):!/Lunar/.test(gd)))||(p.dev&&gd.startsWith(p.dev)))p.dev=gd}}
   return pages_out.length?{pages:pages_out,used}:null}
 function dmoParse(raw,opt){const S=dmoScan(raw);const sc=(opt&&opt.dmoSc)||'tz';const ex=((opt&&opt.dmoEx)||[]).map(Number);const rem=[1,2,3,4].filter(v=>!ex.includes(v));let spK='L1-L4';if(ex.length&&rem.length>=2){const runs=[];for(const v of rem){const r=runs[runs.length-1];if(r&&v===r[1]+1)r[1]=v;else runs.push([v,v])}spK=runs.map(([a,b])=>a===b?'L'+a:'L'+a+'-L'+b).join(',')}if(!S)return null;const items=[];
   for(const {dt,dev,side,site:st,rows} of S.pages){const keys=Object.keys(rows);const add=(lbl,r)=>items.push({dt,lbl,dev,side,...r});
-    if(st==='sp'){if(rows[spK])add(spK,rows[spK])}
-    else if(st==='hip'){if(rows.NECK)add('CF',rows.NECK);if(rows.TOTAL)add('FT',rows.TOTAL)}
+    if(st!=='fa'){if(rows[spK])add(spK,rows[spK]);if(rows.NECK)add('CF',rows.NECK);if(rows.TOTAL&&(st==='hip'||rows.NECK||rows.TROCH))add('FT',rows.TOTAL)}
     else if(st==='fa'){const k=rows['1/3']?'1/3':rows['33%']?'33%':null;if(k)add('R33%',rows[k])}}
   const used=S.used;
   if(!items.length)return null;
@@ -684,10 +684,10 @@ function dmoMerge(texts){const scans=texts.map(t=>dmoScan(t.split(/\r?\n/))).fil
   for(const sc of scans)for(const p of sc.pages){const k=p.site+'|'+p.side;if(!P.has(k))P.set(k,{...p,rows:{},votes:{}});const q=P.get(k);if(!q.dt&&p.dt)q.dt=p.dt;if((p.dev||'').length>(q.dev||'').length)q.dev=p.dev;
     for(const [r,v] of Object.entries(p.rows)){const sig=v.bmd+'|'+v.t;q.votes[r]=q.votes[r]||{};const c=q.votes[r][sig]=q.votes[r][sig]||{n:0,v};c.n++;if(v.z!=null&&c.v.z==null)c.v=v}}
   const out=[];for(const q of P.values()){const rows=Object.entries(q.votes).map(([r,vs])=>{const all=Object.values(vs);const best={...all.sort((a,b)=>b.n-a.n)[0].v};if(best.z==null){const zs={};for(const c of all)if(c.v.z!=null&&c.v.bmd===best.bmd){const k=c.v.z+'|'+c.v.am;zs[k]=zs[k]||{n:0,v:c.v};zs[k].n+=c.n}const zb=Object.values(zs).sort((a,b)=>b.n-a.n)[0];if(zb){best.z=zb.v.z;best.am=zb.v.am}}return [r,best]});if(!rows.length)continue;
-    out.push('Patient Information:');if(q.dev)out.push('Model: '+q.dev);if(q.dt)out.push('Scan Date: '+String(q.dt.d).padStart(2,'0')+'.'+String(q.dt.m).padStart(2,'0')+'.'+q.dt.y);
+    out.push('Patient Information:');if(q.dev)out.push('Model: '+q.dev);else if(rows.some(([r,v])=>v.lun))out.push('Model: GE Lunar');if(q.dt)out.push('Scan Date: '+String(q.dt.d).padStart(2,'0')+'.'+String(q.dt.m).padStart(2,'0')+'.'+q.dt.y);
     out.push('Scan Type: '+(q.site==='sp'?'Lumbar Spine':q.site==='fa'?(q.side==='D'?'Right ':q.side==='E'?'Left ':'')+'Forearm':(q.side==='D'?'Right ':q.side==='E'?'Left ':'')+'Hip'));
     out.push('Region\tArea\tBMC\tBMD\tT-score\tPR\tZ-score\tAM');const f=n=>n==null?'-':n.toFixed(1);
-    const lun=/LUNAR/i.test(q.dev||'');for(const [r,v] of rows)out.push(lun&&v.pr==null?[r,v.bmd,f(v.t),v.z!=null?f(v.z):'-'].join('\t'):[r,'0','0',v.bmd,f(v.t),v.pr!=null?v.pr:'-',v.z!=null?f(v.z):'-',v.am!=null?v.am:'-'].join('\t'));out.push('')}
+    for(const [r,v] of rows)out.push(v.lun&&v.pr==null?[r,v.bmd,f(v.t),v.z!=null?f(v.z):'-'].join('\t'):[r,'0','0',v.bmd,f(v.t),v.pr!=null?v.pr:'-',v.z!=null?f(v.z):'-',v.am!=null?v.am:'-'].join('\t'));out.push('')}
   return out.length?out.join('\n'):null}
 
 function liqParse(raw){const nz=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
@@ -1285,7 +1285,7 @@ function ocrRows(d){let W=[];
 const PP={p:null,v:'6.12.0'};
 function ppLoad(det){if(!PP.p){PP.p=(async()=>{if(det)det.textContent='Carregando PaddleOCR (1ª vez baixa ~15 MB)…';const m=await Promise.race([import('https://cdn.jsdelivr.net/npm/ppu-paddle-ocr@'+PP.v+'/web/index.js'),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar')),60000))]);
     const s=new m.PaddleOcrService({model:m.V5_EN_MOBILE_MODEL,detection:{maxSideLength:1600,paddingVertical:0.2,paddingHorizontal:0.2},recognition:{strategy:'per-box',minimumConfidence:0.2}});await Promise.race([s.initialize(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('PaddleOCR demorou para carregar os modelos')),180000))]);return s})();PP.p.catch(()=>{PP.p=null})}return PP.p}
-function ppCanvas(file){if(file&&file.getContext)return Promise.resolve(file);return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;const mx=Math.max(w,h,1);const k=mx<800?2:Math.min(1,3000/mx);const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Imagem inválida'))};im.src=u})}
+function ppCanvas(file){if(file&&file.getContext)return Promise.resolve(file);return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;const mx=Math.max(w,h,1);const k=mx<300?4:mx<800?2:Math.min(1,3000/mx);const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Imagem inválida'))};im.src=u})}
 function ppRows(rs){const W=(rs||[]).filter(r=>r&&r.text&&r.box).map(r=>({x:r.box.x,y:r.box.y,w:r.box.width,h:r.box.height,t:String(r.text).trim()})).filter(w=>w.t);
   W.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));const L=[];for(const w of W){const cy=w.y+w.h/2;const l=L[L.length-1];if(l&&Math.abs(l.cy-cy)<Math.max(5,Math.min(l.h,w.h)*0.5)){l.w.push(w)}else L.push({cy,h:w.h,w:[w]})}
   return L.map(l=>l.w.sort((a,b)=>a.x-b.x).map(w=>w.t).join('  ')).join('\n')}
