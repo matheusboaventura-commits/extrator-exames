@@ -169,7 +169,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v90</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v91</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -656,7 +656,7 @@ function dmoParse(raw){const S=dmoScan(raw);if(!S)return null;const items=[];
   const f=n=>{const a=Math.abs(n).toFixed(1);return (a==='0.0'?'':n<0?'- ':'+ ')+a.replace('.',',')};const out=[],res=[];const ord=l=>/^CF/.test(l)?0:/^FT/.test(l)?1:/^L/.test(l)?2:3;
   for(const {dt,its} of byD.values()){
     its.sort((a,b)=>ord(a.lbl)-ord(b.lbl)||a.lbl.localeCompare(b.lbl));const ds=dt?String(dt.d).padStart(2,'0')+'/'+String(dt.m).padStart(2,'0')+'/'+dt.y:'';const dev=its.map(x=>x.dev||'').sort((a,b)=>b.length-a.length)[0];
-    out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2')+' T '+f(x.t)+(x.z!=null?' | Z '+f(x.z):'')+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
+    out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2').replace(/^R33%/,'Rádio 33%')+' T '+f(x.t)+(x.z!=null?' | Z '+f(x.z):'')+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
     if(dev)res.push({abbr:'Aparelho',v:dev,date:dt?{...dt,h:null,mi:null}:null});
     for(const x of its){const d=dt?{...dt,h:null,mi:null}:null;res.push({abbr:x.lbl+' T',v:f(x.t).replace(/^([-+]) /,'$1'),date:d});if(x.z!=null)res.push({abbr:x.lbl+' Z',v:f(x.z).replace(/^([-+]) /,'$1'),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
   return {text:out.join('\n'),lines:used,res}}
@@ -837,7 +837,7 @@ function parse(text,opt){
   const RDX=[];{const CATOF={};for(const e of GEN)CATOF[e.abbr]=e.cat;for(const k in SECI)for(const e of SECI[k])CATOF[e.abbr]=e.cat;
     for(let i=0;i<raw.length;i++)if(raw[i].length>300&&/Rede D|rededor|An\u00e1lises Cl\u00ednicas/i.test(raw[i])){{const isEvo=/LAUDO EVOLUTIVO/i.test(raw[i]);for(const r of rdParse(raw[i],{...opt,gasoV:/GASOMETRIA\s+VENOSA/i.test(text)},GEN))RDX.push({...r,evo:isEvo,cat:CATOF[r.abbr]||(/^Gaso/.test(r.abbr)?'Gasometria':'Metab\u00f3lico')})}L[i]=''}}
   const res=[],unk=[],used=new Set();if(PFP){let oi=0;for(const pf of PFP){if(!pf.date)continue;const dd={...pf.date,h:null,mi:null};for(const pt of pf.text.replace(/^- PFP \([^)]*\):\s*/,'').split(' | ')){const m=/^(.*?)\s+([<>]?\d[\d.,]*%?(?:\s*\(\d+%\))?)$/.exec(pt);if(!m)continue;const ab=m[1];if(ORDER[ab]==null)ORDER[ab]=5000+(oi++);res.push({abbr:ab,cat:'Função pulmonar',v:m[2],date:dd,src:''})}}}
-  if(DMO){let oi=1;ORDER['Aparelho']=8000;for(const r of DMO.res){const dd=r.date||(opt&&opt.dflt?{...opt.dflt}:null);if(!dd)continue;if(ORDER[r.abbr]==null)ORDER[r.abbr]=8000+(oi++);res.push({...r,date:dd,cat:'Densitometria',src:''})}}
+  if(DMO){let oi=1;ORDER['Aparelho']=8000;for(const r of DMO.res){const dd=r.date||(opt&&opt.dflt?{...opt.dflt}:null);if(!dd)continue;const ab=r.abbr.replace(/^R33%/,'Rádio 33%');{const m=/^(CF|FT|L1-L4|Rádio 33%|L\S*)\s+(T|Z|BMD)$/.exec(ab);const si=m?{CF:0,FT:1,'L1-L4':2,'Rádio 33%':3}[m[1]]??4:5;ORDER[ab]=ab==='Aparelho'?8000:8001+si*10+(m?{T:0,Z:1,BMD:2}[m[2]]:9)}res.push({...r,abbr:ab,date:dd,cat:'Densitometria',src:''})}}
   if(LIQ){let oi=0;for(const r of LIQ.res){if(ORDER[r.abbr]==null)ORDER[r.abbr]=7000+(oi++);res.push({...r,cat:'Líquor',src:''})}}
   if(CAT){let oi=0;for(const ln of CAT.text.split('\n')){const m=/^- Cateterismo card[ií]aco direito \(([^)]*)\):\s*(.*?)\.?$/.exec(ln);if(!m)continue;const parts=m[1].split(', ');const dm=/(\d{2})\/(\d{2})\/(\d{4})/.exec(parts[0]);if(!dm)continue;const dd={d:+dm[1],m:+dm[2],y:+dm[3],h:null,mi:null};const cond=parts.slice(1).join(', ');const suf=cond?' ('+cond+')':'';
     for(const pt of m[2].split(' | ')){let mm;const items=[];if((mm=/^PAP (\d+(?:,\d+)?)\/(\d+(?:,\d+)?)(?: \(média (\d+(?:,\d+)?)\))?/.exec(pt))){items.push(['PAP s/d',mm[1]+'/'+mm[2]]);if(mm[3])items.push(['PAPm',mm[3]])}else if((mm=/^(PAD|POAP|RVP|DC|IC|SatO2 AP)\s+(\d+(?:[.,]\d+)?)/.exec(pt)))items.push([mm[1],mm[2]+(mm[1]==='SatO2 AP'?'%':'')]);
@@ -1099,7 +1099,7 @@ function hlTok(kind,t){
     if(/^VR\b/.test(t)&&pc>120)return 'hi';
     return ''}
   if(kind==='ppd')return hlNum(t)>=5?'hi':'';
-  if(kind==='dmo'){if(/^Z\b/.test(t))return '';const v=hlNum(t.replace(/^(CF|FT|L\d\s*-\s*L\d|R33%)(\s+[DE])?\s*/,'').replace(/^T\s+/,'').replace(/^([-+])\s+/,'$1'));return v<=-2.5?'hi':v<=-1?'lo':''}
+  if(kind==='dmo'){if(/^Z\b/.test(t))return '';const v=hlNum(t.replace(/^(CF|FT|L\d\s*-\s*L\d|R33%|Rádio 33%)(\s+[DE])?\s*/,'').replace(/^T\s+/,'').replace(/^([-+])\s+/,'$1'));return v<=-2.5?'hi':v<=-1?'lo':''}
   if(kind==='liq'){if(/^(Cél|Celularidade)/.test(t))return hlNum(t)>4?'hi':'';if(/^(Hem |Hemácias|Neu |Linf |Mon |Eos |Bas )/.test(t))return '';if(/^Prot/.test(t))return hlNum(t)>45?'hi':'';if(/^Glic/.test(t))return hlNum(t)<45?'lo':'';if(/^Lactato/.test(t))return hlNum(t)>2.4?'hi':'';if(/^ADA/.test(t))return hlNum(t)>9?'hi':'';if(/^[A-ZÁ-Ú]/.test(t)&&/^(Límpido|L[íi]mpido)/i.test(t))return '';if(/n[ãa]o (detectad|reagente)|negativ|aus[êe]n/i.test(t))return '';if(/^(Cultura|Bacterioscopia|Pesquisa|Antígeno|VDRL|TRM|PCR)/.test(t))return 'hi';return /^(Turv|Xanto|Hemorr|Sangu|Opal)/i.test(t)||/detectad|reagente|positiv|crescimento|cocos|bacilos|leveduras/i.test(t)?'hi':''}
   if(kind==='cat'){if(/^PAD/.test(t))return hlNum(t)>8?'hi':'';if(/^PAP/.test(t)){const m=/\(média (\d+(?:,\d+)?)\)/.exec(t);return m&&hlNum(m[1])>20?'hi':''}if(/^POAP/.test(t))return hlNum(t)>15?'hi':'';if(/^RVP/.test(t))return hlNum(t)>2?'hi':'';if(/^SatO2/.test(t))return hlNum(t.replace(/^SatO2 AP\s*/,''))<65?'lo':'';if(/^IC/.test(t))return hlNum(t)<2.2?'lo':'';return ''}
   if(kind==='eco'){
