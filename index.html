@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v88</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v89</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -656,6 +656,7 @@ function dmoParse(raw){const S=dmoScan(raw);if(!S)return null;const items=[];
   for(const {dt,its} of byD.values()){
     its.sort((a,b)=>ord(a.lbl)-ord(b.lbl)||a.lbl.localeCompare(b.lbl));const ds=dt?String(dt.d).padStart(2,'0')+'/'+String(dt.m).padStart(2,'0')+'/'+dt.y:'';const dev=its.map(x=>x.dev||'').sort((a,b)=>b.length-a.length)[0];
     out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2')+' T '+f(x.t)+(x.z!=null?' | Z '+f(x.z):'')+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
+    if(dev)res.push({abbr:'Aparelho',v:dev,date:dt?{...dt,h:null,mi:null}:null});
     for(const x of its){const d=dt?{...dt,h:null,mi:null}:null;res.push({abbr:x.lbl+' T',v:f(x.t).replace(/^([-+]) /,'$1'),date:d});if(x.z!=null)res.push({abbr:x.lbl+' Z',v:f(x.z).replace(/^([-+]) /,'$1'),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
   return {text:out.join('\n'),lines:used,res}}
 function dmoMerge(texts){const scans=texts.map(t=>dmoScan(t.split(/\r?\n/))).filter(Boolean);if(!scans.length)return null;const P=new Map();
@@ -835,7 +836,7 @@ function parse(text,opt){
   const RDX=[];{const CATOF={};for(const e of GEN)CATOF[e.abbr]=e.cat;for(const k in SECI)for(const e of SECI[k])CATOF[e.abbr]=e.cat;
     for(let i=0;i<raw.length;i++)if(raw[i].length>300&&/Rede D|rededor|An\u00e1lises Cl\u00ednicas/i.test(raw[i])){{const isEvo=/LAUDO EVOLUTIVO/i.test(raw[i]);for(const r of rdParse(raw[i],{...opt,gasoV:/GASOMETRIA\s+VENOSA/i.test(text)},GEN))RDX.push({...r,evo:isEvo,cat:CATOF[r.abbr]||(/^Gaso/.test(r.abbr)?'Gasometria':'Metab\u00f3lico')})}L[i]=''}}
   const res=[],unk=[],used=new Set();if(PFP){let oi=0;for(const pf of PFP){if(!pf.date)continue;const dd={...pf.date,h:null,mi:null};for(const pt of pf.text.replace(/^- PFP \([^)]*\):\s*/,'').split(' | ')){const m=/^(.*?)\s+([<>]?\d[\d.,]*%?(?:\s*\(\d+%\))?)$/.exec(pt);if(!m)continue;const ab=m[1];if(ORDER[ab]==null)ORDER[ab]=5000+(oi++);res.push({abbr:ab,cat:'Função pulmonar',v:m[2],date:dd,src:''})}}}
-  if(DMO){let oi=0;for(const r of DMO.res){const dd=r.date||(opt&&opt.dflt?{...opt.dflt}:null);if(!dd)continue;if(ORDER[r.abbr]==null)ORDER[r.abbr]=8000+(oi++);res.push({...r,date:dd,cat:'Densitometria',src:''})}}
+  if(DMO){let oi=1;ORDER['Aparelho']=8000;for(const r of DMO.res){const dd=r.date||(opt&&opt.dflt?{...opt.dflt}:null);if(!dd)continue;if(ORDER[r.abbr]==null)ORDER[r.abbr]=8000+(oi++);res.push({...r,date:dd,cat:'Densitometria',src:''})}}
   if(LIQ){let oi=0;for(const r of LIQ.res){if(ORDER[r.abbr]==null)ORDER[r.abbr]=7000+(oi++);res.push({...r,cat:'Líquor',src:''})}}
   if(CAT){let oi=0;for(const ln of CAT.text.split('\n')){const m=/^- Cateterismo card[ií]aco direito \(([^)]*)\):\s*(.*?)\.?$/.exec(ln);if(!m)continue;const parts=m[1].split(', ');const dm=/(\d{2})\/(\d{2})\/(\d{4})/.exec(parts[0]);if(!dm)continue;const dd={d:+dm[1],m:+dm[2],y:+dm[3],h:null,mi:null};const cond=parts.slice(1).join(', ');const suf=cond?' ('+cond+')':'';
     for(const pt of m[2].split(' | ')){let mm;const items=[];if((mm=/^PAP (\d+(?:,\d+)?)\/(\d+(?:,\d+)?)(?: \(média (\d+(?:,\d+)?)\))?/.exec(pt))){items.push(['PAP s/d',mm[1]+'/'+mm[2]]);if(mm[3])items.push(['PAPm',mm[3]])}else if((mm=/^(PAD|POAP|RVP|DC|IC|SatO2 AP)\s+(\d+(?:[.,]\d+)?)/.exec(pt)))items.push([mm[1],mm[2]+(mm[1]==='SatO2 AP'?'%':'')]);
@@ -1128,7 +1129,7 @@ function table(){const r=run();if(!r)return;compact();
   const tsv=[['Exame',...heads].join('\t')];let cur=null;
   for(const a of ab){const c=rows.get(a);if(c!==cur){cur=c;h+=`<tr class="cat"><td colspan="${heads.length+1}"><i style="background:${catColor[c]}"></i>${escH(c)}</td></tr>`}
     const xs=r.keys.map(k=>r.groups.get(k).items.get(a)),vs=xs.map(x=>x?String(x.v).replace(/^TXT:/,''):'');
-    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{const f=xs[i]&&(c==='Função pulmonar'?hlTok('pfp',a+' '+v):c==='Densitometria'?(/ T$/.test(a)?hlTok('dmo','X '+v):''):c==='Líquor'?hlTok('liq',a.replace(/^LCR\./,'').replace(/^Cél/,'Cél').replace(/^Prot/,'Prot').replace(/^Glic/,'Glic')+' '+v):c==='Cateterismo'?(/^PAP s\/d/.test(a)?'':hlTok('cat',/^PAPm/.test(a)?'PAP 0/0 (média '+v+')':a.replace(/ \(.*$/,'')+' '+v)):vrFlag(xs[i]));return `<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
+    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{if(c==='Densitometria'&&a==='Aparelho'&&v){let p='';for(let j=i-1;j>=0;j--)if(vs[j]){p=vs[j];break}if(p&&p!==v)return `<td class="hi" title="Aparelho diferente do exame anterior: valores de BMD não são comparáveis">≠ ${escH(v)}</td>`}const f=xs[i]&&(c==='Função pulmonar'?hlTok('pfp',a+' '+v):c==='Densitometria'?(/ T$/.test(a)?hlTok('dmo','X '+v):''):c==='Líquor'?hlTok('liq',a.replace(/^LCR\./,'').replace(/^Cél/,'Cél').replace(/^Prot/,'Prot').replace(/^Glic/,'Glic')+' '+v):c==='Cateterismo'?(/^PAP s\/d/.test(a)?'':hlTok('cat',/^PAPm/.test(a)?'PAP 0/0 (média '+v+')':a.replace(/ \(.*$/,'')+' '+v)):vrFlag(xs[i]));return `<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
   $('tab').innerHTML=h+'</tbody>';lastTSV=tsv.join('\n');$('tabWrap').style.display=ab.length?'':'none';
   if(ab.length)$('tabWrap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
