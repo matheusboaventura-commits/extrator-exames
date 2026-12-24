@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v82</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v83</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -651,8 +651,8 @@ function dmoParse(raw){const S=dmoScan(raw);if(!S)return null;const items=[];
   const f=n=>(n<0?'- ':'')+Math.abs(n).toFixed(1).replace('.',',');const out=[],res=[];const ord=l=>/^CF/.test(l)?0:/^FT/.test(l)?1:/^L/.test(l)?2:3;
   for(const {dt,its} of byD.values()){const two=l=>its.filter(x=>x.lbl===l).length>1;for(const x of its)if(two(x.lbl)&&x.side)x.lbl+=' '+x.side;
     its.sort((a,b)=>ord(a.lbl)-ord(b.lbl)||a.lbl.localeCompare(b.lbl));const ds=dt?String(dt.d).padStart(2,'0')+'/'+String(dt.m).padStart(2,'0')+'/'+dt.y:'';const dev=its.map(x=>x.dev||'').sort((a,b)=>b.length-a.length)[0];
-    out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2')+' '+f(x.t)+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
-    if(dt)for(const x of its){const d={...dt,h:null,mi:null};res.push({abbr:x.lbl+' T',v:f(x.t).replace('- ','-'),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
+    out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2')+' T '+f(x.t)+(x.z!=null?' / Z '+f(x.z):'')+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
+    if(dt)for(const x of its){const d={...dt,h:null,mi:null};res.push({abbr:x.lbl+' T',v:f(x.t).replace('- ','-'),date:d});if(x.z!=null)res.push({abbr:x.lbl+' Z',v:f(x.z).replace('- ','-'),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
   return {text:out.join('\n'),lines:used,res}}
 function dmoMerge(texts){const scans=texts.map(t=>dmoScan(t.split(/\r?\n/))).filter(Boolean);if(!scans.length)return null;const P=new Map();
   for(const sc of scans)for(const p of sc.pages){const k=p.site+'|'+p.side;if(!P.has(k))P.set(k,{...p,rows:{},votes:{}});const q=P.get(k);if(!q.dt&&p.dt)q.dt=p.dt;if((p.dev||'').length>(q.dev||'').length)q.dev=p.dev;
@@ -1093,7 +1093,7 @@ function hlTok(kind,t){
     if(/^VR\b/.test(t)&&pc>120)return 'hi';
     return ''}
   if(kind==='ppd')return hlNum(t)>=5?'hi':'';
-  if(kind==='dmo'){const v=hlNum(t.replace(/^(CF|FT|L\d\s*-\s*L\d|R33%)(\s+[DE])?\s*/,'').replace(/^-\s+/,'-'));return v<=-2.5?'hi':v<=-1?'lo':''}
+  if(kind==='dmo'){const v=hlNum(t.replace(/^(CF|FT|L\d\s*-\s*L\d|R33%)(\s+[DE])?\s*/,'').replace(/^T\s+/,'').replace(/^-\s+/,'-'));return v<=-2.5?'hi':v<=-1?'lo':''}
   if(kind==='liq'){if(/^(Cél|Celularidade)/.test(t))return hlNum(t)>4?'hi':'';if(/^(Hem |Hemácias|Neu |Linf |Mon |Eos |Bas )/.test(t))return '';if(/^Prot/.test(t))return hlNum(t)>45?'hi':'';if(/^Glic/.test(t))return hlNum(t)<45?'lo':'';if(/^Lactato/.test(t))return hlNum(t)>2.4?'hi':'';if(/^ADA/.test(t))return hlNum(t)>9?'hi':'';if(/^[A-ZÁ-Ú]/.test(t)&&/^(Límpido|L[íi]mpido)/i.test(t))return '';if(/n[ãa]o (detectad|reagente)|negativ|aus[êe]n/i.test(t))return '';if(/^(Cultura|Bacterioscopia|Pesquisa|Antígeno|VDRL|TRM|PCR)/.test(t))return 'hi';return /^(Turv|Xanto|Hemorr|Sangu|Opal)/i.test(t)||/detectad|reagente|positiv|crescimento|cocos|bacilos|leveduras/i.test(t)?'hi':''}
   if(kind==='cat'){if(/^PAD/.test(t))return hlNum(t)>8?'hi':'';if(/^PAP/.test(t)){const m=/\(média (\d+(?:,\d+)?)\)/.exec(t);return m&&hlNum(m[1])>20?'hi':''}if(/^POAP/.test(t))return hlNum(t)>15?'hi':'';if(/^RVP/.test(t))return hlNum(t)>2?'hi':'';if(/^SatO2/.test(t))return hlNum(t.replace(/^SatO2 AP\s*/,''))<65?'lo':'';if(/^IC/.test(t))return hlNum(t)<2.2?'lo':'';return ''}
   if(kind==='eco'){
