@@ -168,7 +168,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v84</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v85</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -631,11 +631,13 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     txt=txt.replace(/(^|\s)([0-2])\s(\d{3})(?=\s|$)/gm,'$1$2.$3');
     const tok=txt.split(/[\s\t|]+/).filter(Boolean);
     const rows={};
-    for(let i=0;i<tok.length;i++){let r=nrm(tok[i]);if(!RG.test(r))continue;const nums=[];let j=i+1;for(;j<tok.length&&nums.length<7;j++){let x0=tok[j];if(x0==='-'||x0==='—'){nums.push('');continue}if(/^[\dSs$OoIl|.,\-“”"]+$/.test(x0)&&/[\dSs$Oo]/.test(x0))x0=x0.replace(/[Ss$]/g,'8').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[“”"]/g,'-');const x=x0.replace(/[^\d.,\-]/g,'');if(!x||!/\d/.test(x))break;nums.push(x.replace(',','.'))}
-      if(nums.length<5)continue;const [ar,bmc,bmd,t,pr,z,am]=nums;if(!/^\d\.\d{3}$/.test(bmd))continue;let P=+pr;if(!(P>=20&&P<=200))P=null;
+    for(let i=0;i<tok.length;i++){let r=nrm(tok[i]);if(!RG.test(r))continue;const nums=[],rawT=[];let j=i+1;for(;j<tok.length&&nums.length<7;j++){let x0=tok[j];rawT.push(x0);if(x0==='-'||x0==='—'){nums.push('');continue}if(/^[\dSs$OoIl|.,\-“”"]+$/.test(x0)&&/[\dSs$Oo]/.test(x0))x0=x0.replace(/[Ss$]/g,'8').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[“”"]/g,'-');const x=x0.replace(/[^\d.,\-]/g,'');if(!x||!/\d/.test(x))break;nums.push(x.replace(',','.'))}
+      if(nums.length<5)continue;const [ar,bmc,bmd,t,pr,z,am]=nums;const prR=rawT[4],amR=rawT[6];if(!/^\d\.\d{3}$/.test(bmd))continue;
       const fix=(v,ref)=>{if(!v)return null;let s=v;if(/^-?\d{2}$/.test(s))s=s.replace(/(\d)$/,'.$1');if(!/^-?\d\.\d$/.test(s))return null;let n=parseFloat(s);if(ref!=null){n=Math.abs(n);if(ref<100)n=-n}return n};
-      if(P==null&&!/^-/.test(t||''))continue;const tv=fix(t,P);if(tv==null||!sdOk(+bmd,tv,P))continue;const A=am&&/^\d{2,3}$/.test(am)?+am:null;let zv=A?fix(z,A):null;if(zv!=null&&!sdOk(+bmd,zv,A))zv=null;
-      const key=r;if(!rows[key])rows[key]={bmd,t:tv,z:zv,pr:P,am:zv!=null?A:null}}
+      const cands=r=>{if(!r)return [];const o=[r];if(/[Ss$]/.test(r))o.splice(0,1,r.replace(/[Ss$]/g,'5'),r.replace(/[Ss$]/g,'8'));return o.map(x=>x.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[^\d]/g,'')).filter(x=>/^\d{2,3}$/.test(x)).map(Number).filter(x=>x>=20&&x<=200)};
+      let P=null,tv=null;for(const c of cands(prR)){const v=fix(t,c);if(v!=null&&sdOk(+bmd,v,c)){P=c;tv=v;break}}if(tv==null){if(!/^-/.test(t||''))continue;tv=fix(t,null);if(tv==null)continue}
+      let A=null,zv=null;for(const c of cands(amR)){const v=fix(z,c);if(v!=null&&sdOk(+bmd,v,c)){A=c;zv=v;break}}
+      const key=r;if(!rows[key])rows[key]={bmd,t:tv,z:zv,pr:P,am:A}}
     const keys=Object.keys(rows);if(!keys.length)continue;
     const st=site||(keys.some(k=>/^L\d/.test(k))?'sp':keys.some(k=>/NECK|TROCH/.test(k))?'hip':keys.some(k=>/1\/3|33%/.test(k))?'fa':'');
     pages_out.push({dt,dev,side,site:st,rows});for(let i=pg.a;i<pg.b;i++)used.push(i)}
@@ -647,9 +649,10 @@ function dmoParse(raw){const S=dmoScan(raw);if(!S)return null;const items=[];
     else if(st==='fa'){const k=rows['1/3']?'1/3':rows['33%']?'33%':null;if(k)add('R33%',rows[k])}}
   const used=S.used;
   if(!items.length)return null;
+  {const ds=[...new Set(items.filter(x=>x.dt).map(x=>x.dt.y*1e4+x.dt.m*100+x.dt.d))];if(ds.length===1){const d0=items.find(x=>x.dt).dt;for(const x of items)if(!x.dt)x.dt=d0}}
   const byD=new Map();for(const it of items){const k=it.dt?it.dt.y*1e4+it.dt.m*100+it.dt.d:0;if(!byD.has(k))byD.set(k,{dt:it.dt,its:[]});byD.get(k).its.push(it)}
   const f=n=>{const a=Math.abs(n).toFixed(1);return (a==='0.0'?'':n<0?'- ':'+ ')+a.replace('.',',')};const out=[],res=[];const ord=l=>/^CF/.test(l)?0:/^FT/.test(l)?1:/^L/.test(l)?2:3;
-  for(const {dt,its} of byD.values()){const two=l=>its.filter(x=>x.lbl===l).length>1;for(const x of its)if(two(x.lbl)&&x.side)x.lbl+=' '+x.side;
+  for(const {dt,its} of byD.values()){
     its.sort((a,b)=>ord(a.lbl)-ord(b.lbl)||a.lbl.localeCompare(b.lbl));const ds=dt?String(dt.d).padStart(2,'0')+'/'+String(dt.m).padStart(2,'0')+'/'+dt.y:'';const dev=its.map(x=>x.dev||'').sort((a,b)=>b.length-a.length)[0];
     out.push('- Densitometria óssea'+(dev?' - '+dev:'')+(ds?' ('+ds+')':'')+': '+its.map(x=>x.lbl.replace(/^L(\d)-L(\d)$/,'L$1 - L$2')+' T '+f(x.t)+(x.z!=null?' | Z '+f(x.z):'')+' ('+x.bmd.replace('.',',')+')').join(' | ')+'.');
     if(dt)for(const x of its){const d={...dt,h:null,mi:null};res.push({abbr:x.lbl+' T',v:f(x.t).replace(/^([-+]) /,'$1'),date:d});if(x.z!=null)res.push({abbr:x.lbl+' Z',v:f(x.z).replace(/^([-+]) /,'$1'),date:d});res.push({abbr:x.lbl+' BMD',v:x.bmd.replace('.',','),date:d})}}
@@ -1250,18 +1253,27 @@ function ocrPrep(file,mode){return new Promise((ok)=>{const u=URL.createObjectUR
     if(mode){const H=new Array(256).fill(0);const n=p.length/4;for(let i=0;i<p.length;i+=4)H[p[i]|0]++;let th;if(mode==='otsu'){let sum=0;for(let i=0;i<256;i++)sum+=i*H[i];let sB=0,wB=0,best=0;th=128;for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*H[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=i}}}else{let c=0;th=0;for(let i=0;i<256;i++){c+=H[i];if(c>=n*0.05){th=i;break}}th=Math.min(200,th+3)}
       for(let i=0;i<p.length;i+=4){const v=p[i]<th?0:255;p[i]=p[i+1]=p[i+2]=v}}
     g.putImageData(d,0,0)}catch(e){}URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ok(file)};im.src=u})}
+function ocrRows(d){let W=[];
+  if(d&&d.tsv){for(const ln of String(d.tsv).split('\n')){const c=ln.split('\t');if(c[0]==='5'&&c[11]&&c[11].trim())W.push({x:+c[6],y:+c[7],w:+c[8],h:+c[9],t:c[11].trim()})}}
+  if(!W.length&&d){const ws=d.words||[];if(!ws.length&&d.blocks)for(const b of d.blocks)for(const p of (b.paragraphs||[]))for(const l of (p.lines||[]))for(const w of (l.words||[]))ws.push(w);for(const w of ws)if(w.text&&w.bbox)W.push({x:w.bbox.x0,y:w.bbox.y0,w:w.bbox.x1-w.bbox.x0,h:w.bbox.y1-w.bbox.y0,t:w.text})}
+  W.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));const L=[];for(const w of W){const cy=w.y+w.h/2;const l=L[L.length-1];if(l&&Math.abs(l.cy-cy)<Math.max(8,w.h*0.6)){l.w.push(w);l.cy=(l.cy+cy)/2}else L.push({cy,w:[w]})}
+  return L.map(l=>l.w.sort((a,b)=>a.x-b.x).map(w=>w.t).join(' ')).join('\n')}
 async function ocrFiles(files){files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(OCR.busy){OCR.q.push(...files);toast('Imagem na fila — será lida em seguida');return}OCR.busy=true;const det=$('det'),old=det.textContent;
   try{det.textContent='Carregando OCR…';await ocrLib();
     if(!OCR.w)OCR.w=await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text')det.textContent='Lendo imagem… '+Math.round(m.progress*100)+'%';else if(/load|initializ/.test(m.status))det.textContent='Preparando OCR (1ª vez pode demorar)…'}});
     await OCR.w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});
     const out=[];for(let n=0;n<files.length;n++){det.textContent='Lendo imagem'+(files.length>1?' '+(n+1)+'/'+files.length:'')+'…';const r=await OCR.w.recognize(await ocrPrep(files[n]));let tx=(r.data.text||'').replace(/[ \t]+\n/g,'\n').trim();
-      if(/T-?\s?score|BMD/i.test(tx)&&/Z-?\s?score|Age Matched|Peak Ref/i.test(tx)){const alts=[tx];for(const md of ['otsu','bg']){det.textContent='Densitometria: conferindo leitura ('+md+')…';try{const r2=await OCR.w.recognize(await ocrPrep(files[n],md));alts.push(r2.data.text||'')}catch(e){}}const mg=dmoMerge(alts);if(mg)tx=mg}
+      if(/T-?\s?score|BMD|Z-?\s?score|Age Matched|Peak Ref|HOLOGIC|Horizon|Lunar/i.test(tx)){const alts=[tx];
+        try{await OCR.w.setParameters({tessedit_pageseg_mode:'11'})}catch(e){}
+        const modes=[null,'otsu','bg'];for(let mi=0;mi<modes.length;mi++){det.textContent='Densitometria: conferindo leitura '+(mi+1)+'/'+modes.length+'…';try{const r2=await OCR.w.recognize(await ocrPrep(files[n],modes[mi]),{},{text:true,tsv:true,blocks:true});alts.push(ocrRows(r2.data));alts.push(r2.data.text||'')}catch(e){}}
+        try{await OCR.w.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}
+        const mg=dmoMerge(alts);if(mg)tx=mg}
       out.push(tx)}
     const t=out.filter(Boolean).join('\n\n');if(!t){toast('Não encontrei texto na imagem');det.textContent=old;return}
     const ta=$('inp');ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,'')+'\n\n':'')+t;ta.dispatchEvent(new Event('input',{bubbles:true}));det.textContent='';toast('Texto lido da imagem — confira os valores')}
   catch(e){det.textContent=old;toast(e&&e.message?e.message:'Falha no OCR')}finally{OCR.busy=false;if(OCR.q.length){const nx=OCR.q.splice(0);setTimeout(()=>ocrFiles(nx),0)}}}
 $('bFoto').onclick=()=>$('fFoto').click();$('fFoto').onchange=e=>{ocrFiles(e.target.files);e.target.value=''};
-$('inp').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length&&!(e.clipboardData.getData('text/plain')||'').trim()){e.preventDefault();ocrFiles(it)}});
+$('inp').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length&&(e.clipboardData.getData('text/plain')||'').trim().length<300){e.preventDefault();ocrFiles(it)}});
 document.addEventListener('paste',e=>{if(e.target===$('inp'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(it.length){e.preventDefault();ocrFiles(it)}});
 $('inp').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});$('inp').addEventListener('drop',e=>{const f=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));if(f.length){e.preventDefault();ocrFiles(f)}});
 {let tmr=null;$('inp').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(STASH.length||$('inp').value.trim()){graph.sel=null;compact();if(!$('graphWrap').hidden)graph()}},450)})}
