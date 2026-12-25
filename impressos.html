@@ -161,7 +161,8 @@ const ILTB={id:'iltb',g:'',n:'Tratamento de ILTB',cid:'Z22.7',tuss:'',rel:'À Un
  nota:'Descarte tuberculose ativa antes de tratar. A dose de 900 mg + 900 mg vale para maiores de 14 anos com 30 kg ou mais. A rifapentina interage com vários medicamentos, como anticoagulantes, anticoncepcionais hormonais e corticoides.'};
 const TERS=[...TER,ILTB],terId=(tipo,v)=>tipo=='iltb'?'iltb':v.ter;
 const LINKS=[['Pedido administrativo de medicação - SES/SP','PDF editável da Secretaria de Estado da Saúde. Precisa da assinatura do paciente, do médico e do diretor da instituição.','https://www.saude.sp.gov.br/resources/ses/perfil/gestor/comissao-farmacologia/anexo_4_preenchimento_eletronico_07_11_12.pdf'],
-['Ficha de notificação de ILTB','PDF editável do Ministério da Saúde, no site da Prefeitura de São Paulo.','https://prefeitura.sp.gov.br/documents/d/saude/ficha_iltb_atualizad-pdf-editavel-1-pdf']];
+['Ficha de notificação de ILTB','PDF editável do Ministério da Saúde, no site da Prefeitura de São Paulo.','https://prefeitura.sp.gov.br/documents/d/saude/ficha_iltb_atualizad-pdf-editavel-1-pdf'],
+['Ficha de solicitação de IGRA pelo SUS','Solicitação para exame de tuberculose latente (IGRA-TB). PDF no site da Secretaria de Estado da Saúde de São Paulo.','https://www.saude.sp.gov.br/resources/cve-centro-de-vigilancia-epidemiologica/areas-de-vigilancia/tuberculose/impressos/modelo_ficha_solicitacao_igratb_fev23.pdf']];
 
 const P=PDFLib,{PDFDocument,StandardFonts,rgb,PDFName,PDFString,PDFHexString,TextAlignment}=P;
 const mm=72/25.4,K=rgb(.12,.14,.18),G=rgb(.38,.42,.48),L=rgb(.68,.72,.79);
