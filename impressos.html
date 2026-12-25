@@ -241,9 +241,15 @@ const TROCAS={'≥':'>=','≤':'<=','→':'->','←':'<-','↑':'aum.','↓':'di
 // negrito e itálico viajam no texto como dois sinais invisíveis (liga/desliga), sempre fechados na própria linha
 const NEG='\uE001',ITA='\uE002',FMT=/[\uE001\uE002]/g,semFmt=s=>String(s??'').replace(FMT,'');
 const trechos=l=>{const o=[];let b=0,i=0,c='';const fim=()=>{if(c)o.push({t:c,b,i});c=''};for(const q of l){if(q==NEG){fim();b^=1}else if(q==ITA){fim();i^=1}else c+=q}fim();return{o,b,i}};
+// receita: medicamento e dose em negrito, uso em itálico. Linha que já tem formatação própria não é alterada
+const fmtRec=s=>{let uso=false;const N=x=>NEG+x+NEG,I=x=>ITA+x+ITA;return String(s??'').split('\n').map(l=>{if(!semFmt(l).trim()){uso=false;return l}if(l.search(FMT)>=0){uso=l.startsWith(NEG);return l}let m;
+ if(m=l.match(/^(\s*)(\S.*?)(\s*(?:_{5,}|-{4,}|\.{4,}).*)$/)){uso=true;return m[1]+N(m[2])+m[3]}
+ if(!/^\s*uso\s/i.test(l)&&(m=l.match(/^(.+?)(,\s*)(uso\s.+)$/i)))return N(m[1])+m[2]+I(m[3]);
+ if(/^\s*\d+[).]\s/.test(l)){if(/:\s*$/.test(l)){uso=false;return l}uso=true;return N(l)}
+ if(/^\s*uso\s/i.test(l))uso=true;return uso?I(l):l}).join('\n')};
 // tipo; lo = local; med = médico; v = valores; ck = Set de itens marcados. Devolve {bytes, avisos}
 async function gerar(tipo,lo,med,v,ck){
- const avisos=new Set(),d=await PDFDocument.create(),_=0;let w=210,h=297;
+ v={...v,prescricao:fmtRec(v.prescricao)};const avisos=new Set(),d=await PDFDocument.create(),_=0;const w=210,h=297;
  const f=await d.embedFont(StandardFonts.Helvetica),b=await d.embedFont(StandardFonts.HelveticaBold),set=new Set(f.getCharacterSet());
  const cc=legivel(lo.cor),B=rgb(...cc),T=rgb(...cc.map(x=>x+(1-x)*.92)),logo=lo.logo?await d.embedPng(lo.logo):null;
  d.setLanguage('pt-BR');d.setCreator('Impressos');d.setProducer('Impressos');
@@ -287,21 +293,21 @@ async function gerar(tipo,lo,med,v,ck){
  d.setTitle(nomes[tipo]+' - '+(lo.nome||''),{showInWindowTitleBar:true});
 
  const comum=presc=>{head('RECEITUÁRIO');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Prescrição',presc,15,51,180,199,{m:1,s:12});foot(266)};
- const especial=(presc,sf='')=>{w=297;h=210;page();
-  const bar=(x,y,s)=>{rc(x,y,132.5,5,{color:T});t(s,x+2,y+3.6,8,{b:1,c:B})},bl=(s,a,y,e)=>ln(a+t(s,a,y,8.5,{c:G})+1.2,y+1,e,y+1);
-  [[8,'1ª VIA - RETENÇÃO PELA FARMÁCIA'],[156.5,'2ª VIA - PACIENTE']].forEach(([x,via])=>{const R=x+132.5,l=x+1.5,r=R-1.5;
-   marca(x,7,50,15.5);t('RECEITA DE CONTROLE ESPECIAL',R,14,11.5,{b:1,c:B,a:'r'});t(via,R,19.5,8.5,{b:1,a:'r'});
-   bar(x,25,'IDENTIFICAÇÃO DO EMITENTE');lf('Médico(a):','Médico',med.nome,l,35,x+90);lf('CRM/UF:','CRM',med.crm,x+92,35,r);
-   lf('Instituição:','Instituição',lo.nome,l,41.5,x+68,{s:9});lf('CNPJ ou CNES:','CNPJ ou CNES',lo.cnpj,x+70,41.5,r,{s:9});lf('Endereço:','Endereço do local'+sf,lo.endereco,l,48,r,{s:9});
-   lf('Cidade/UF:','Cidade do local',lo.cidade,l,54.5,x+80,{s:9});lf('Telefone:','Telefone do local',lo.telefone,x+82,54.5,r,{s:9});
-   bar(x,58.5,'IDENTIFICAÇÃO DO PACIENTE');lf('Nome completo:','Paciente',v.paciente,l,68.5,r);lf('CPF (ou passaporte, se estrangeiro):','CPF do paciente',v.cpf,l,75,r);lf('Endereço:','Endereço do paciente',v.endereco,l,81.5,r,{s:9});
-   bar(x,85.5,'PRESCRIÇÃO');fld('Prescrição'+sf,presc,x,91.5,132.5,55,{m:1,s:10});
-   lf('Data:','Data',v.data,l,158,x+36);ln(x+50,159,r,159,K);t('Assinatura e carimbo do prescritor',(x+50+r)/2,162.6,7.5,{a:'c',c:G});
-   bar(x,166,'IDENTIFICAÇÃO DO COMPRADOR (preenchido na farmácia)');bl('Nome completo:',l,177,r);bl('CPF ou passaporte:',l,184,x+76);bl('Telefone:',x+78,184,r);bl('Endereço completo:',l,191,r);bl('Cidade:',l,198,x+100);bl('UF:',x+102,198,r)});
-  ln(148.5,4,148.5,206,G,.5,[3,3]);
-  if(v.verso){page();[8,156.5].forEach(x=>{const r=x+131,l=x+1.5;t('VERSO - uso da farmácia',x,14,10,{b:1,c:B});t('Impressão opcional: os dados podem ser apostos por carimbo na dispensação.',x,19,7.5,{c:G});bar(x,24,'DADOS DOS PRODUTOS DISPENSADOS');
-   [0,1,2].forEach(i=>{const y=38+i*33;bl((i+1)+') Medicamento e apresentação:',l,y,r);bl('Número do lote:',l,y+8,x+68);bl('Quantidade de caixas:',x+70,y+8,r);bl('Nº do registro no livro de receituário (se manipulado):',l,y+16,r)});
-   bar(x,134,'IDENTIFICAÇÃO DO ESTABELECIMENTO DISPENSADOR');bl('Nome:',l,148,r);bl('CNPJ ou CNES:',l,156,x+85);bl('Data:',x+87,156,r);bl('Responsável pela dispensação:',l,164,r);bl('Assinatura:',l,178,r)});ln(148.5,4,148.5,206,G,.5,[3,3])}};
+ // uma folha A4 em pé por via; o verso opcional sai logo depois de cada via, para imprimir em frente e verso
+ const especial=(presc,sf='')=>{const x=15,R=195,l=16.5,r=193.5;
+  const bar=(y,s)=>{rc(x,y,180,5.8,{color:T});t(s,x+2,y+4.1,9,{b:1,c:B})},bl=(s,a,y,e)=>ln(a+t(s,a,y,9,{c:G})+1.2,y+1,e,y+1);
+  ['1ª VIA - RETENÇÃO PELA FARMÁCIA','2ª VIA - PACIENTE'].forEach(via=>{page();
+   marca(x,10,62,19);t('RECEITA DE CONTROLE ESPECIAL',R,18,14,{b:1,c:B,a:'r'});t(via,R,24.5,9.5,{b:1,a:'r'});
+   bar(33,'IDENTIFICAÇÃO DO EMITENTE');lf('Médico(a):','Médico',med.nome,l,45,135);lf('CRM/UF:','CRM',med.crm,138,45,r);
+   lf('Instituição:','Instituição',lo.nome,l,52.5,115);lf('CNPJ ou CNES:','CNPJ ou CNES',lo.cnpj,118,52.5,r);lf('Endereço:','Endereço do local'+sf,lo.endereco,l,60,r);
+   lf('Cidade/UF:','Cidade do local',lo.cidade,l,67.5,115);lf('Telefone:','Telefone do local',lo.telefone,118,67.5,r);
+   bar(73,'IDENTIFICAÇÃO DO PACIENTE');lf('Nome completo:','Paciente',v.paciente,l,85,r);lf('CPF (ou passaporte, se estrangeiro):','CPF do paciente',v.cpf,l,92.5,r);lf('Endereço:','Endereço do paciente',v.endereco,l,100,r);
+   bar(105.5,'PRESCRIÇÃO');fld('Prescrição'+sf,presc,x,113.5,180,97,{m:1,s:12});
+   lf('Data:','Data',v.data,l,225,60);ln(95,226,r,226,K);t('Assinatura e carimbo do prescritor',(95+r)/2,230,8,{a:'c',c:G});
+   bar(236,'IDENTIFICAÇÃO DO COMPRADOR (preenchido na farmácia)');bl('Nome completo:',l,249,r);bl('CPF ou passaporte:',l,257.5,112);bl('Telefone:',115,257.5,r);bl('Endereço completo:',l,266,r);bl('Cidade:',l,274.5,150);bl('UF:',153,274.5,r);
+   if(v.verso){page();t('VERSO - uso da farmácia',x,18,12,{b:1,c:B});t('Impressão opcional: os dados podem ser apostos por carimbo na dispensação.',x,24,8.5,{c:G});bar(31,'DADOS DOS PRODUTOS DISPENSADOS');
+    [0,1,2].forEach(i=>{const y=48+i*42;bl((i+1)+') Medicamento e apresentação:',l,y,r);bl('Número do lote:',l,y+10,102);bl('Quantidade de caixas:',105,y+10,r);bl('Nº do registro no livro de receituário (se manipulado):',l,y+20,r)});
+    bar(172,'IDENTIFICAÇÃO DO ESTABELECIMENTO DISPENSADOR');bl('Nome:',l,189,r);bl('CNPJ ou CNES:',l,199,120);bl('Data:',123,199,r);bl('Responsável pela dispensação:',l,209,r);bl('Assinatura:',l,225,r)}})};
  if(tipo=='receituario')comum(v.prescricao);
  if(tipo=='especial')especial(v.prescricao);
  if(tipo=='receitas'){if(v.rxc)comum(v.rxc);if(v.rxe)especial(v.rxe,' - controle especial')}
@@ -354,12 +360,12 @@ let S;try{const o=JSON.parse(localStorage.getItem(CH));S=normal(o);if(!(o.v>=VER
 let salvo=true;const salvar=()=>{try{localStorage.setItem(CH,JSON.stringify({...S,v:VER}));salvo=true}catch{salvo=false;$('#dm').textContent='Este navegador não deixou salvar. Exporte o arquivo para não perder as alterações.'}};
 let tipo='receituario',V,M;const hoje=()=>new Date().toLocaleDateString('pt-BR');
 const atMonta=()=>{for(const m in ATS)V['tx_'+m]=atTexto({...V,atm:m})};
-let V0='';function zerar(){V0=V?.ter;V={data:hoje(),verso:false};M=new Set();for(const k in BIO){V['cid_'+k]=BIO[k].cid;V['ind_'+k]=BIO[k].i}Object.assign(V,{ter:V0||TER[0].id,comRel:true,comRec:true,vtx:VTX,val:VAL,evt:'evolucao',evEd:false,rx:'fibro',rxi:{},rxc:'',rxe:'',atm:'at',ati:hoje(),atc:true},Object.fromEntries(Object.entries(EVO).map(([k,x])=>['ev_'+k,x[1]])));atMonta();for(const x of TERS){V['tcid_'+x.id]=x.cid;V['ttuss_'+x.id]=x.tuss;V['trel_'+x.id]=x.rel;V['trec_'+x.id]=x.rec}}zerar();
+let V0='';function zerar(){V0=V?.ter;V={data:hoje(),verso:false};M=new Set();for(const k in BIO){V['cid_'+k]=BIO[k].cid;V['ind_'+k]=BIO[k].i}Object.assign(V,{ter:V0||TER[0].id,comRel:true,comRec:true,vtx:VTX,val:VAL,evt:'evolucao',evEd:false,rx:'fibro',rxi:{},rxc:'',rxe:'',atm:'at',ati:hoje(),atc:true},Object.fromEntries(Object.entries(EVO).map(([k,x])=>['ev_'+k,x[1]])));atMonta();for(const x of TERS){V['tcid_'+x.id]=x.cid;V['ttuss_'+x.id]=x.tuss;V['trel_'+x.id]=x.rel;V['trec_'+x.id]=fmtRec(x.rec)}}zerar();
 const L_=()=>S.locais[S.atual];
 function identidade(){const l=L_(),c=legivel(l.cor),q=a=>'rgb('+a.map(x=>Math.round(x*255)).join()+')';document.documentElement.style.setProperty('--c',q(c));document.documentElement.style.setProperty('--t',q(c.map(x=>x+(1-x)*.92)));
  $('#marca').replaceChildren(l.logo?Object.assign(new Image(),{src:l.logo,alt:l.nome}):document.createTextNode(l.nome));
  $('#loc').innerHTML=S.locais.map((x,i)=>`<option value="${i}">${esc(x.nome||'Sem nome')}</option>`).join('');$('#loc').value=S.atual}
-const rxMonta=()=>{const m=RX[V.rx][1],ids=m.filter(i=>V.rxi[V.rx].includes(i));V.rxi[V.rx]=ids;V.rxc=rxTexto(ids,false);V.rxe=rxTexto(ids,true)};
+const rxMonta=()=>{const m=RX[V.rx][1],ids=m.filter(i=>V.rxi[V.rx].includes(i));V.rxi[V.rx]=ids;V.rxc=fmtRec(rxTexto(ids,false));V.rxe=fmtRec(rxTexto(ids,true))};
 const inp=(k,lab,cl='',ex='')=>`<label class="${cl}"><span>${lab}</span><input data-v="${k}" value="${esc(V[k])}" autocomplete="off" ${ex}></label>`,PH={prescricao:'1) Golimumabe 50 mg _____________ Uso contínuo\nUso subcutâneo, 1 seringa/caneta aplicadora a cada 4 semanas.'};
 // campo de texto com negrito e itálico
 const paraHtml=s=>String(s??'').split('\n').map(l=>'<div>'+(trechos(l).o.map(q=>(q.b?'<b>':'')+(q.i?'<i>':'')+esc(q.t)+(q.i?'</i>':'')+(q.b?'</b>':'')).join('')||'<br>')+'</div>').join('');
@@ -378,16 +384,17 @@ $('#fm').addEventListener('beforeinput',e=>{if(!editor(e.target))return;if(/^for
 $('#fm').addEventListener('paste',e=>{if(!editor(e.target))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain').replace(/\r/g,''))});
 const chk=(k,on,txt)=>`<label class="ck"><input type="checkbox" data-k="${esc(k)}" ${on?'checked':''}>${txt}</label>`;
 function grupos(gs){return '<div class="gr">'+gs.map(([g,it],i)=>`<section><div class="h"><h2>${g}</h2><button class="lk" type="button" data-g="${i}" aria-label="Marcar ou desmarcar todos: ${g}">todos</button></div>${it.map(e=>{const a=[].concat(e);return chk(a[0],M.has(a[0]),`<span>${a[0]}${a[1]?`<small>${a.slice(1).join(' ')}</small>`:''}</span>`)+(CONTR.has(a[0])?`<div class="ct" role="group" aria-label="Contraste: ${a[0]}">${CTS.map(c=>chk(a[0]+' - '+c,M.has(a[0]+' - '+c),c)).join('')}</div>`:'')}).join('')}</section>`).join('')+'</div>'}
+const AUTO='<p class="mut">No PDF, medicamento e dose saem em negrito e o uso em itálico. Para mudar uma linha, use N e I nela.</p>';
 const links=l=>'<div class="lk2">'+l.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer"><b>${n}</b><small>${d}</small></a>`).join('')+'</div>';
 let GA=[];
 function tela(){document.body.classList.toggle('sem',tipo=='links');$('#nav').innerHTML=Object.entries(TIPOS).map(([k,n])=>`<button data-t="${k}" aria-pressed="${k==tipo}">${n}</button>`).join('');
  let h='<div class="g">'+inp('paciente','Paciente',tipo=='receituario'?'d':tipo=='especial'?'d':'d');const D=inp('data','Data','q','inputmode="numeric"');
- if(tipo=='receituario')h+=D+area('prescricao','Prescrição',16)+'</div>';
+ if(tipo=='receituario')h+=D+area('prescricao','Prescrição',16)+'</div>'+AUTO;
  else if(tipo=='receitas'){const m=RX[V.rx];if(!V.rxi[V.rx]){V.rxi[V.rx]=(S.rx[V.rx]||m[2]).filter(i=>m[1].includes(i));rxMonta()}const ids=V.rxi[V.rx],av=rxAvisos(ids),ct=ids.some(i=>RXI[i].c);
   h+=D+`<label><span>Modelo</span><select id="rxm">${Object.entries(RX).map(([k,x])=>`<option value="${k}" ${k==V.rx?'selected':''}>${x[0]}</option>`).join('')}</select></label></div><div style="margin:12px 0">`+m[1].map(i=>`<label class="ck"><input type="checkbox" data-x="${i}" ${ids.includes(i)?'checked':''}><span>${RXI[i].n}${RXI[i].c?'<small>Controle especial, 2 vias</small>':''}</span></label>`).join('')+'</div>'
   +(av.length?`<div class="nota"><b>Confira:</b> ${av.map(esc).join('<br>')}</div>`:'')+(ids.length?'':'<p class="mut">Marque os itens da receita.</p>')
   +'<div class="row"><button type="button" id="rxs">Salvar esta seleção como meu padrão</button></div><p class="mut">Marque os itens antes de editar o texto: mudar a seleção refaz o texto.</p><div class="g">'+(V.rxc?area('rxc','Receituário comum',9):'')+(ct?inp('cpf','CPF ou passaporte','q')+inp('endereco','Endereço do paciente','d')+area('rxe','Controle especial (sai em folha própria, com 2 vias)',9):'')+'</div>'+(ct?`<label class="ck"><input type="checkbox" id="vs" ${V.verso?'checked':''}><span>Incluir o verso para uso da farmácia</span></label>`:'')}
- else if(tipo=='especial')h+=D+inp('cpf','CPF ou passaporte','q','inputmode="text"')+inp('endereco','Endereço do paciente','d')+area('prescricao','Prescrição (quantidade em algarismos e por extenso)',10)+'</div>'+`<label class="ck"><input type="checkbox" id="vs" ${V.verso?'checked':''}><span>Incluir o verso para uso da farmácia<small>Opcional. Imprima em frente e verso.</small></span></label>`;
+ else if(tipo=='especial')h+=D+inp('cpf','CPF ou passaporte','q','inputmode="text"')+inp('endereco','Endereço do paciente','d')+area('prescricao','Prescrição (quantidade em algarismos e por extenso)',10)+'</div>'+AUTO+`<label class="ck"><input type="checkbox" id="vs" ${V.verso?'checked':''}><span>Incluir o verso para uso da farmácia<small>Opcional. Imprima em frente e verso.</small></span></label>`;
  else if(tipo=='atestado'){const at=V.atm!='de',hh='inputmode="numeric" placeholder="08:00"';h+=D+inp('cpf','CPF do paciente','q')+`<label class="d"><span>Modelo</span><select id="atm">${Object.entries(ATS).map(([k,n])=>`<option value="${k}" ${k==V.atm?'selected':''}>${n}</option>`).join('')}</select></label>`
   +(at?inp('atd','Dias de afastamento','q','inputmode="numeric"')+inp('ati','A partir de','q','inputmode="numeric"')+(V.atc?inp('atcid','CID-10','q'):''):inp('deh1','Hora de chegada','q',hh)+inp('deh2','Hora de saída','q',hh))+area('tx_'+V.atm,'Texto',5)+'</div>'
   +(at?`<label class="ck" style="margin-top:10px"><input type="checkbox" data-b="atc" ${V.atc?'checked':''}><span>Informar o CID, com autorização assinada pelo paciente<small>Desmarcado, o atestado sai sem CID e sem a autorização.</small></span></label>`:'')+`<p class="mut">Preencha os campos antes de editar o texto: mudar data, dias ou horário refaz o texto.${at?' Registre a autorização do CID também no prontuário.':''}</p>`}
