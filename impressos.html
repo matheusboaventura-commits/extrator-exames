@@ -139,19 +139,22 @@ const LAB=[[[
  ['Metabolismo ósseo',['25-OH-vitamina D','PTH']],
  ['Urina',['Urina 1','Relação proteína/creatinina','Relação albumina/creatinina']]],[
  ['Fígado e proteínas',['TGO (AST)','TGP (ALT)','Gama-GT','Fosfatase alcalina','Bilirrubina total e frações','Proteínas totais e frações']],
- ['Glicemia, lípides e tireoide',['Glicemia de jejum','Hemoglobina glicada (HbA1c)','Colesterol total','HDL-colesterol','LDL-colesterol','Triglicerídeos','Lipoproteína (a)','TSH','T4 livre']],
+ ['Glicemia e lípides',['Glicemia de jejum','Hemoglobina glicada (HbA1c)','Colesterol total','HDL-colesterol','LDL-colesterol','Triglicerídeos','Lipoproteína (a)']],
  ['Sorologias',['HBsAg','Anti-HBs','Anti-HBc total','Anti-HCV','Anti-HIV 1/2','Sífilis','Anti-HAV IgM','Anti-HAV IgG']]],[
  ['Investigação de anemia',['Reticulócitos','Ferro sérico','Cap. total de ligação ao ferro','Índice de sat. de transferrina','Ferritina','Vitamina B12','Ácido fólico','Haptoglobina','Coombs direto']],
- ['Proteínas monoclonais',['Eletroforese de prot. séricas','Imunofixação de prot. séricas','Eletroforese prot. urinárias 24h','Imunofixação prot. urinárias 24h','Cadeias leves livres','IgG total','IgM total','IgA total']]]],
+ ['Proteínas monoclonais',['Eletroforese de prot. séricas','Imunofixação de prot. séricas','Eletroforese prot. urinárias 24h','Imunofixação prot. urinárias 24h','Cadeias leves livres','IgG total','IgM total','IgA total']],
+  ['Tireoide',['TSH','T4 livre','T3','Anti-TPO','TRAb']]]],
 [[
  ['Lúpus, Sjögren e DMTC',['FAN','Anti-dsDNA','Anti-Sm','Anti-RNP','Anti-Ro (SSA)','Anti-La (SSB)','Anti-P ribossomal','Complemento C3','Complemento C4']],
  ['Síndrome antifosfolípide',['Anticoagulante lúpico','Anticardiolipina IgG e IgM','Anti-beta-2-GP I IgG e IgM']],
  ['Artrite reumatoide',['Fator reumatoide','Anti-CCP']]],[
  ['Esclerose sistêmica',['Anti-Scl-70','Anticentrômero','Anti-RNA polimerase III','Anti-U3RNP (antifibrilarina)','Anti-Th/To','Anti-PM/Scl']],
  ['Miopatias inflamatórias',['Painel de miosites','Anti-Jo-1','Anti-HMG-CoA redutase']],
- ['Vasculites',['ANCA','Anti-PR3','Anti-MPO','Crioglobulinas']]],[
+ ['Vasculites',['ANCA','Anti-PR3','Anti-MPO','Crioglobulinas']],
+  ['Marcadores cardíacos',['Troponina','BNP ou NT-proBNP']]],[
  ['Urina - amostra isolada',['Sódio urinário','Potássio urinário','Cloro urinário','Fósforo urinário','Ureia urinária','Osmolalidade urinária']],
- ['Urina de 24 horas',['Proteinúria 24h','Creatinina urinária 24h','Cálcio urinário 24h','Oxalato urinário 24h','Citrato urinário 24h','Ácido úrico urinário 24h','Fósforo urinário 24h']]]]];
+ ['Urina de 24 horas',['Proteinúria 24h','Creatinina urinária 24h','Cálcio urinário 24h','Oxalato urinário 24h','Citrato urinário 24h','Ácido úrico urinário 24h','Fósforo urinário 24h']],
+  ['Hormônios',['Cortisol','ACTH','FSH','LH','Estradiol','Testosterona total','Testosterona livre','Prolactina','IGF-1','17-OH-progesterona']]]]];
 const IMG=[[
  ['Radiografias',[['Radiografia de tórax','PA e perfil'],['Radiografia de mãos e punhos','Bilateral'],['Radiografia de joelhos','Bilateral'],['Radiografia de pés','Bilateral'],['Radiografia de coluna cervical'],['Radiografia de coluna torácica'],['Radiografia de coluna lombar'],['Radiografia de articulações sacroilíacas']]],
  ['Tomografia e densitometria',[['TC de tórax de alta resolução','Fases inspiratória e expiratória'],['Densitometria óssea','Coluna lombar e fêmur']]]],[
@@ -224,9 +227,9 @@ async function gerar(tipo,lo,med,v,ck){
    [0,1,2].forEach(i=>{const y=38+i*33;bl((i+1)+') Medicamento e apresentação:',l,y,r);bl('Número do lote:',l,y+8,x+68);bl('Quantidade de caixas:',x+70,y+8,r);bl('Nº do registro no livro de receituário (se manipulado):',l,y+16,r)});
    bar(x,134,'IDENTIFICAÇÃO DO ESTABELECIMENTO DISPENSADOR');bl('Nome:',l,148,r);bl('CNPJ ou CNES:',l,156,x+85);bl('Data:',x+87,156,r);bl('Responsável pela dispensação:',l,164,r);bl('Assinatura:',l,178,r)});ln(148.5,4,148.5,206,G,.5,[3,3])}}
  if(tipo=='lab'){const usa=[0,1].filter(i=>LAB[i].flat().some(g=>g[1].some(e=>ck.has(e)))||v['outros'+i]);const ps=usa.length?usa:[0,1];
-  ps.forEach((pi,k)=>{head('SOLICITAÇÃO DE EXAMES',(pi?'Autoimunidade e urina complementar':'Exames gerais')+' - folha '+(k+1)+' de '+ps.length);pac(v.cid,1);
+  ps.forEach((pi,k)=>{head('SOLICITAÇÃO DE EXAMES',(pi?'Autoimunidade, hormônios e urina complementar':'Exames gerais')+' - folha '+(k+1)+' de '+ps.length);pac(v.cid,1);
    LAB[pi].forEach((gs,ci)=>{const x=15+ci*61.5;let y=63;gs.forEach(([g,it])=>{rc(x,y,57,5.6,{color:T});t(g,x+2,y+4,9,{b:1,c:B});y+=7.6;it.forEach(e=>{cx(e,ck.has(e),x+1,y);t(e,x+6.2,y+2.9,9.5);y+=5.35});y+=2.6})});
-   outros('Outros exames - '+(pi?'autoimunidade':'gerais'),v['outros'+pi],pi?179:226,pi?66:20,'Outros exames / observações');foot(266)})}
+   outros('Outros exames - '+(pi?'autoimunidade':'gerais'),v['outros'+pi],226,20,'Outros exames / observações');foot(266)})}
  if(tipo=='imagem'){head('SOLICITAÇÃO DE EXAMES','Imagem e exames funcionais');pac(v.cid,1);
   IMG.forEach((gs,ci)=>{const x=15+ci*92.5;let y=64;gs.forEach(([g,it])=>{rc(x,y,87.5,5.8,{color:T});t(g,x+2,y+4.1,9,{b:1,c:B});y+=8.6;it.forEach(([e,...ds])=>{cx(e,ck.has(e),x+1,y);t(e,x+6.4,y+2.9,10);ds.forEach((q,i)=>t(q,x+6.4,y+7+i*3.9,8.5,{c:G}));y+=6.8+ds.length*3.9});y+=3})});
   outros('Outros exames e observações',v.outrosImg,199,46,'Outros exames / segmento, lateralidade, contraste e observações');foot(266)}
@@ -274,7 +277,7 @@ function tela(){$('#nav').innerHTML=Object.entries(TIPOS).map(([k,n])=>`<button 
  else if(tipo=='terapia'){const id=V.ter,z=TER.find(x=>x.id==id);h+=D+inp('nascimento','Nascimento','q','inputmode="numeric" placeholder="dd/mm/aaaa"')+inp('convenio','Convênio / carteirinha','q')+inp('tcid_'+id,'CID-10','q')+`<label><span>Tratamento</span><select id="ter">${[...new Set(TER.map(x=>x.g))].map(g=>`<optgroup label="${g}">${TER.filter(x=>x.g==g).map(x=>`<option value="${x.id}" ${x.id==id?'selected':''}>${x.n}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`+(z.nota?`<p class="nota"><b>Confira:</b> ${esc(z.nota)}</p>`:'')+`<label class="ck"><input type="checkbox" data-b="comRel" ${V.comRel?'checked':''}><span>Relatório médico</span></label><div class="g">${area('trel_'+id,'Texto do relatório: preencha as lacunas ___ e escolha as opções',8)+area('ttuss_'+id,'Códigos TUSS',3)}</div><label class="ck" style="margin-top:14px"><input type="checkbox" data-b="comRec" ${V.comRec?'checked':''}><span>Receita</span></label><div class="g">${area('trec_'+id,'Prescrição: confira dose, peso e intervalo',12)}</div>`}
  else{const bi=BIO[tipo];h+=D+inp('nascimento','Nascimento','q','inputmode="numeric" placeholder="dd/mm/aaaa"')+inp('convenio','Convênio / carteirinha','q')+inp(bi?'cid_'+tipo:'cid','CID-10','q');
   if(bi){GA=[];h+=area('ind_'+tipo,'Indicação clínica: ajuste ao paciente antes de imprimir',7)+'</div><div style="margin-top:16px">'+bi.p.map(([c,e])=>chk('-'+tipo+c,!M.has('-'+tipo+c),`<span>${e}</span><b>${c}</b>`)).join('')+'</div>'}
-  else{h+=inp('indicacao','Indicação clínica')+'</div>';GA=tipo=='lab'?LAB.flat(2):IMG.flat();h+=grupos(GA);h+='<div class="g">'+(tipo=='lab'?area('outros0','Outros exames gerais',2)+area('outros1','Outros exames de autoimunidade e urina',2):area('outrosImg','Outros exames, lateralidade, contraste e observações',3))+'</div>'}}
+  else{h+=inp('indicacao','Indicação clínica')+'</div>';GA=tipo=='lab'?LAB.flat(2):IMG.flat();h+=grupos(GA);h+='<div class="g">'+(tipo=='lab'?area('outros0','Outros exames gerais',2)+area('outros1','Outros exames de autoimunidade, hormônios e urina',2):area('outrosImg','Outros exames, lateralidade, contraste e observações',3))+'</div>'}}
  $('#fm').innerHTML='<h1>'+(BIO[tipo]?.t||{receituario:'Receituário comum',especial:'Receita de controle especial, 2 vias',lab:'Exames laboratoriais',imagem:'Exames de imagem e funcionais',terapia:'Terapias endovenosas e imunobiológicos',vacinas:'Encaminhamento para vacinas',evolucao:'Evolução e exame físico'}[tipo])+'</h1>'+h;agendar()}
 let tm,url,vez=0;const grande=matchMedia('(min-width:1001px)');
 const MARQ='Marque o relatório, a receita ou os dois.',vazioTer=()=>tipo=='terapia'&&!V.comRel&&!V.comRec;
