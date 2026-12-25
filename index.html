@@ -175,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v103</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v104</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -1306,10 +1306,19 @@ async function ppPass(s,c){const A=((await s.recognize(c,{flatten:true,strategy:
   const iou=(a,b)=>{const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y),x1=Math.min(a.x+a.width,b.x+b.width),y1=Math.min(a.y+a.height,b.y+b.height);const I=Math.max(0,x1-x0)*Math.max(0,y1-y0);return I/((a.width*a.height+b.width*b.height-I)||1)};
   const M=A.filter(r=>r&&r.box&&String(r.text||'').trim());for(const r of B){if(!r||!r.box||!String(r.text||'').trim())continue;const i=M.findIndex(q=>iou(q.box,r.box)>0.4);if(i<0)M.push(r);else if((r.confidence||0)>(M[i].confidence||0)+0.05)M[i]=r}
   return ppRows(M.filter(r=>(r.confidence==null||r.confidence>=0.3))).trim()}
+function ppClean(c){const W=c.width,H=c.height,P=24;const g=c.getContext('2d');const d=g.getImageData(0,0,W,H).data;const n=W*H;const dk=new Uint8Array(n);for(let i=0;i<n;i++){const j=i*4;dk[i]=(d[j]*0.299+d[j+1]*0.587+d[j+2]*0.114)<160?1:0}
+  const L=Math.max(25,Math.round(Math.min(W,H)*0.12));const m=new Uint8Array(n);
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(!dk[y*W+x]){x++;continue}let e=x;while(e<W&&dk[y*W+e])e++;if(e-x>=2*L)for(let k=x;k<e;k++)m[y*W+k]=1;x=e}}
+  for(let x=0;x<W;x++){let y=0;while(y<H){if(!dk[y*W+x]){y++;continue}let e=y;while(e<H&&dk[e*W+x])e++;if(e-y>=L)for(let k=y;k<e;k++)m[k*W+x]=1;y=e}}
+  const o=document.createElement('canvas');o.width=W+2*P;o.height=H+2*P;const og=o.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,o.width,o.height);og.drawImage(c,P,P);const od=og.getImageData(P,P,W,H);const q=od.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let hit=0;for(let dy=-1;dy<=1&&!hit;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,xx=x+dx;if(yy>=0&&yy<H&&xx>=0&&xx<W&&m[yy*W+xx]){hit=1;break}}if(hit){const j=(y*W+x)*4;q[j]=q[j+1]=q[j+2]=255}}
+  og.putImageData(od,P,P);return o}
+function dmoStat(tx){const S=dmoScan(tx.split(/\r?\n/));let n=0,z=0;if(S)for(const p of S.pages)for(const v of Object.values(p.rows)){n++;if(v.z!=null)z++}return {n,z}}
 function dmoQual(tx){const S=dmoScan(tx.split(/\r?\n/));if(!S)return 0;let q=0;for(const p of S.pages)for(const v of Object.values(p.rows))q+=1+(v.z!=null?1:0)+(v.pr!=null?0.5:0);return q}
 async function ppRead(file,det,lbl){const s=await ppLoad(det);det.textContent='Lendo imagem'+lbl+' (PaddleOCR)…';const c=await ppCanvas(file);let tx=await ppPass(s,c);
   if(isDmoTx(tx)){const alts=[tx];const W=c.width,H=c.height;const mx=Math.max(W,H);
-    {const k2=mx<1400?2:0.6;det.textContent='Densitometria: conferindo leitura'+lbl+'…';try{alts.push(await ppPass(s,await ppCanvas(file,k2)))}catch(e){}}
+    det.textContent='Densitometria: conferindo leitura'+lbl+' (2/3)…';try{alts.push(await ppPass(s,ppClean(c)))}catch(e){console.warn(e)}
+    {const st=dmoStat(dmoMerge(alts)||'');if(!(st.n&&st.z===st.n)){const k2=mx<1400?2:0.6;det.textContent='Densitometria: conferindo leitura'+lbl+' (3/3)…';try{alts.push(await ppPass(s,await ppCanvas(file,k2)))}catch(e){}}}
     alts.sort((a,b)=>dmoQual(b)-dmoQual(a));ocrRawAdd(alts,'PaddleOCR');const mg=dmoMerge(alts);tx=mg||alts[0]}
   return tx}
 const isPdf=f=>f&&(/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name||''));
