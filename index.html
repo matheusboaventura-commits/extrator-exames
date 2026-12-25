@@ -147,7 +147,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     <section class="card" aria-live="polite">
       <div class="cardh"><h2 id="outT">Resultado compactado</h2><button class="pri" id="bCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copiar</button></div>
       <pre id="out"><span class="empty">O resultado compactado aparece aqui.</span></pre>
-      <div class="legend" id="legend" hidden><span><span class="hl hi">valor</span>acima do VR</span><span><span class="hl lo">valor</span>abaixo do VR</span><span>O destaque usa a referência impressa no laudo; confira os casos limítrofes.</span></div>
+      <div class="legend" id="legend" hidden><span class="lgG"><span class="hl hi">valor</span>acima do VR</span><span class="lgG"><span class="hl lo">valor</span>abaixo do VR</span><span class="lgG">O destaque usa a referência impressa no laudo; confira os casos limítrofes.</span><span class="lgD"><span class="hl lo">T</span>osteopenia (−1,0 a −2,5)</span><span class="lgD"><span class="hl hi">T</span>osteoporose (≤ −2,5)</span><span class="lgD"><span class="hl hi">Z</span>baixa DMO para a idade (≤ −2,0)</span></div>
     </section>
 
     <section class="card" id="graphWrap" hidden>
@@ -175,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v102</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v103</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -1060,7 +1060,7 @@ function run(){
   const u=p.unk.slice(0,80);$('unkWrap').style.display=u.length?'':'none';$('unkT').textContent=`Linhas com números que não reconheci (${u.length})`;$('unk').textContent=u.join('\n');
   last={p,groups,keys,f,sortI};return last;
 }
-function show(txt,title,html){$('outT').textContent=title;const o=$('out');$('legend').hidden=!(html&&/class="hl /.test(html));if(!txt){o.innerHTML='<span class="empty">Nenhum exame reconhecido. Veja as linhas não reconhecidas abaixo.</span>';return}if(html)o.innerHTML=html;else o.textContent=txt}
+function show(txt,title,html){$('outT').textContent=title;const o=$('out');$('legend').hidden=!(html&&/class="hl /.test(html));{const hd=!!html&&/class="hl (hi|lo) dmo"/.test(html),hg=!!html&&/class="hl (hi|lo)"/.test(html);for(const e of document.querySelectorAll('#legend .lgD'))e.hidden=!hd;for(const e of document.querySelectorAll('#legend .lgG'))e.hidden=!hg}if(!txt){o.innerHTML='<span class="empty">Nenhum exame reconhecido. Veja as linhas não reconhecidas abaixo.</span>';return}if(html)o.innerHTML=html;else o.textContent=txt}
 const AUTO={FAN:'FAN',AntiDNA:'Anti-dsDNA',AntiSm:'Anti-Sm',AntiRNP:'Anti-RNP',AntiRNPSm:'Anti-RNP/Sm',AntiRo:'Anti-Ro',AntiLa:'Anti-La',AL:'Anticoagulante lúpico','aCL.IgM':'IgM anticardiolipina','aCL.IgG':'IgG anticardiolipina','aB2GP1.IgM':'IgM anti-β2GP1','aB2GP1.IgG':'IgG anti-β2GP1',AntiScl70:'Anti-Scl 70',AntiJo1:'Anti-Jo-1',ACA:'Anticentrômero',ANCA:'ANCA',MPO:'Anti-MPO',PR3:'Anti-PR3','tTG.IgA':'IgA anti-transglutaminase tecidual',AntiCCP:'Anti-CCP',FR:'Fator reumatoide'};
 const AORD=Object.keys(AUTO);
 function aClass(x){const v=String(x.v).trim();
@@ -1111,7 +1111,8 @@ function compact(){const r=run();if(!r)return;
 function categ(){const r=run();if(!r)return;
   show(r.keys.map(k=>{const g=r.groups.get(k);const by=new Map();for(const x of r.sortI([...g.items.values()])){if(!by.has(x.cat))by.set(x.cat,[]);by.get(x.cat).push(x.abbr+' '+String(x.v).replace(/^TXT:/,''))}
     return '- ('+fmt(g.d,r.f)+'):\n'+CATS.filter(c=>by.has(c.k)).map(c=>'  '+c.k+': '+by.get(c.k).join(' | ')).join('\n')}).concat(r.p.pfp?r.p.pfp.map(p=>p.text):[]).concat(r.p.eco?[r.p.eco.text]:[]).concat(r.p.cat?[r.p.cat.text]:[]).join('\n\n'),'Exames por categoria')}
-const hlSpan=(t,f)=>f?`<span class="hl ${f}" title="${f==='hi'?'Acima do valor de referência / alterado':'Abaixo do valor de referência'}">${escH(t)}</span>`:escH(t);
+const HLD={dP:['lo','Osteopenia (T-score entre -1,0 e -2,5)'],dO:['hi','Osteoporose (T-score ≤ -2,5)'],dZ:['hi','Baixa densidade mineral óssea para a idade (Z-score ≤ -2,0)']};
+const hlSpan=(t,f)=>f?(HLD[f]?`<span class="hl ${HLD[f][0]} dmo" title="${HLD[f][1]}">${escH(t)}</span>`:`<span class="hl ${f}" title="${f==='hi'?'Acima do valor de referência / alterado':'Abaixo do valor de referência'}">${escH(t)}</span>`):escH(t);
 const hlNum=t=>{const m=/(-?\d+(?:,\d+)?)/.exec(t);return m?parseFloat(m[1].replace(',','.')):NaN};
 function hlTok(kind,t){
   if(kind==='auto'||kind==='sero'){const pos=/\b(positivo|reagente|detectado|indeterminado)\b/i.test(t)&&!/\b(não reagente|nao reagente|não detectado)\b/i.test(t);return pos?'hi':''}
@@ -1123,7 +1124,7 @@ function hlTok(kind,t){
     if(/^VR\b/.test(t)&&pc>120)return 'hi';
     return ''}
   if(kind==='ppd')return hlNum(t)>=5?'hi':'';
-  if(kind==='dmo'){const zt=/^Z\s/.test(t)||/^(CF|FT|L\d(?:\s*[-,]\s*L\d)*|R33%|Rádio 33%)\s+Z\s/.test(t);if(zt){const v=hlNum(t.replace(/^.*?Z\s+/,'').replace(/^([-+])\s+/,'$1'));return v<=-2?'hi':''}const v=hlNum(t.replace(/^(CF|FT|L\d(?:\s*[-,]\s*L\d)*|R33%|Rádio 33%)(\s+[DE])?\s*/,'').replace(/^T\s+/,'').replace(/^([-+])\s+/,'$1'));return v<=-2.5?'hi':v<=-1?'lo':''}
+  if(kind==='dmo'){const zt=/^Z\s/.test(t)||/^(CF|FT|L\d(?:\s*[-,]\s*L\d)*|R33%|Rádio 33%)\s+Z\s/.test(t);if(zt){const v=hlNum(t.replace(/^.*?Z\s+/,'').replace(/^([-+])\s+/,'$1'));return v<=-2?'dZ':''}const v=hlNum(t.replace(/^(CF|FT|L\d(?:\s*[-,]\s*L\d)*|R33%|Rádio 33%)(\s+[DE])?\s*/,'').replace(/^T\s+/,'').replace(/^([-+])\s+/,'$1'));return v<=-2.5?'dO':v<-1.04?'dP':''}
   if(kind==='liq'){if(/^(Cél|Celularidade)/.test(t))return hlNum(t)>4?'hi':'';if(/^(Hem |Hemácias|Neu |Linf |Mon |Eos |Bas )/.test(t))return '';if(/^Prot/.test(t))return hlNum(t)>45?'hi':'';if(/^Glic/.test(t))return hlNum(t)<45?'lo':'';if(/^Lactato/.test(t))return hlNum(t)>2.4?'hi':'';if(/^ADA/.test(t))return hlNum(t)>9?'hi':'';if(/^[A-ZÁ-Ú]/.test(t)&&/^(Límpido|L[íi]mpido)/i.test(t))return '';if(/n[ãa]o (detectad|reagente)|negativ|aus[êe]n/i.test(t))return '';if(/^(Cultura|Bacterioscopia|Pesquisa|Antígeno|VDRL|TRM|PCR)/.test(t))return 'hi';return /^(Turv|Xanto|Hemorr|Sangu|Opal)/i.test(t)||/detectad|reagente|positiv|crescimento|cocos|bacilos|leveduras/i.test(t)?'hi':''}
   if(kind==='cat'){if(/^PAD/.test(t))return hlNum(t)>8?'hi':'';if(/^PAP/.test(t)){const m=/\(média (\d+(?:,\d+)?)\)/.exec(t);return m&&hlNum(m[1])>20?'hi':''}if(/^POAP/.test(t))return hlNum(t)>15?'hi':'';if(/^RVP/.test(t))return hlNum(t)>2?'hi':'';if(/^SatO2/.test(t))return hlNum(t.replace(/^SatO2 AP\s*/,''))<65?'lo':'';if(/^IC/.test(t))return hlNum(t)<2.2?'lo':'';return ''}
   if(kind==='eco'){
@@ -1144,7 +1145,7 @@ function hlLine(l){
   if(!kind)return escH(l);
   const k=l.indexOf('): ');if(k<0)return escH(l);
   const pre=l.slice(0,k+3);let body=l.slice(k+3),end='';if(/\.$/.test(body)&&kind!=='eco'){end='.';body=body.slice(0,-1)}
-  return escH(pre)+body.split(' | ').map(t=>hlSpan(t,hlTok(kind,t))).join(' | ')+escH(end)}
+  return escH(pre)+body.split(' | ').map(t=>{if(kind==='dmo'){const m=/^(.*?)(\s\(\d+,\d+\))$/.exec(t);if(m)return hlSpan(m[1],hlTok(kind,m[1]))+escH(m[2])}return hlSpan(t,hlTok(kind,t))}).join(' | ')+escH(end)}
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function table(){const r=run();if(!r)return;compact();
   const rows=new Map();for(const k of r.keys)for(const x of r.groups.get(k).items.values())if(!rows.has(x.abbr))rows.set(x.abbr,x.cat);
@@ -1154,7 +1155,7 @@ function table(){const r=run();if(!r)return;compact();
   const tsv=[['Exame',...heads].join('\t')];let cur=null;
   for(const a of ab){const c=rows.get(a);if(c!==cur){cur=c;h+=`<tr class="cat"><td colspan="${heads.length+1}"><i style="background:${catColor[c]}"></i>${escH(c)}</td></tr>`}
     const xs=r.keys.map(k=>r.groups.get(k).items.get(a)),vs=xs.map(x=>x?String(x.v).replace(/^TXT:/,''):'');
-    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{if(c==='Densitometria'&&a==='Aparelho'&&v){let p='';for(let j=i-1;j>=0;j--)if(vs[j]){p=vs[j];break}if(p&&p!==v)return `<td class="hi" title="Aparelho diferente do exame anterior: valores de BMD não são comparáveis">≠ ${escH(v)}</td>`}const f=xs[i]&&(c==='Função pulmonar'?hlTok('pfp',a+' '+v):c==='Densitometria'?(/ T$/.test(a)?hlTok('dmo','X '+v):/ Z$/.test(a)?hlTok('dmo','Z '+v):''):c==='Líquor'?hlTok('liq',a.replace(/^LCR\./,'').replace(/^Cél/,'Cél').replace(/^Prot/,'Prot').replace(/^Glic/,'Glic')+' '+v):c==='Cateterismo'?(/^PAP s\/d/.test(a)?'':hlTok('cat',/^PAPm/.test(a)?'PAP 0/0 (média '+v+')':a.replace(/ \(.*$/,'')+' '+v)):vrFlag(xs[i]));return `<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
+    h+=`<tr><td>${escH(a)}</td>`+vs.map((v,i)=>{if(c==='Densitometria'&&a==='Aparelho'&&v){let p='';for(let j=i-1;j>=0;j--)if(vs[j]){p=vs[j];break}if(p&&p!==v)return `<td class="hi" title="Aparelho diferente do exame anterior: valores de BMD não são comparáveis">≠ ${escH(v)}</td>`}const f=xs[i]&&(c==='Função pulmonar'?hlTok('pfp',a+' '+v):c==='Densitometria'?(/ T$/.test(a)?hlTok('dmo','X '+v):/ Z$/.test(a)?hlTok('dmo','Z '+v):''):c==='Líquor'?hlTok('liq',a.replace(/^LCR\./,'').replace(/^Cél/,'Cél').replace(/^Prot/,'Prot').replace(/^Glic/,'Glic')+' '+v):c==='Cateterismo'?(/^PAP s\/d/.test(a)?'':hlTok('cat',/^PAPm/.test(a)?'PAP 0/0 (média '+v+')':a.replace(/ \(.*$/,'')+' '+v)):vrFlag(xs[i]));return HLD[f]?`<td class="${HLD[f][0]}" title="${HLD[f][1]}">${escH(v)}</td>`:`<td${f?` class="${f}"`:''}>${escH(v)}</td>`}).join('')+'</tr>';tsv.push([a,...vs].join('\t'))}
   $('tab').innerHTML=h+'</tbody>';lastTSV=tsv.join('\n');$('tabWrap').style.display=ab.length?'':'none';
   if(ab.length)$('tabWrap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
