@@ -182,7 +182,7 @@ body.imp{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 25/12 · v120</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 25/12 · v121</b></p>
 </div>
 <iframe id="pImp" role="tabpanel" aria-labelledby="aImp" title="Impressos médicos" hidden></iframe>
 <div class="toast" id="toast">Copiado</div>
@@ -1425,7 +1425,7 @@ try{for(const nm of ['df','ord','dif','dmoSc','ocrEng']){const v=localStorage.ge
 </script>
 <script>
 (()=>{const e=document.getElementById('aExt'),m=document.getElementById('aImp'),pe=document.getElementById('pExt'),pm=document.getElementById('pImp');
-const ir=(imp,url)=>{if(imp&&!pm.src)pm.src='impressos.html?v=120';pe.hidden=imp;pm.hidden=!imp;document.body.classList.toggle('imp',imp);e.setAttribute('aria-selected',!imp);m.setAttribute('aria-selected',imp);e.tabIndex=imp?-1:0;m.tabIndex=imp?0:-1;document.title=imp?'Impressos médicos':'Extrator de exames';if(url)history.replaceState(null,'',imp?'#impressos':location.pathname+location.search)};
+const ir=(imp,url)=>{if(imp&&!pm.src)pm.src='impressos.html?v=121';pe.hidden=imp;pm.hidden=!imp;document.body.classList.toggle('imp',imp);e.setAttribute('aria-selected',!imp);m.setAttribute('aria-selected',imp);e.tabIndex=imp?-1:0;m.tabIndex=imp?0:-1;document.title=imp?'Impressos médicos':'Extrator de exames';if(url)history.replaceState(null,'',imp?'#impressos':location.pathname+location.search)};
 e.onclick=()=>ir(false,true);m.onclick=()=>ir(true,true);
 document.querySelector('.abas').onkeydown=k=>{if(k.key!='ArrowLeft'&&k.key!='ArrowRight')return;const v=pe.hidden;ir(!v,true);(v?e:m).focus()};
 onhashchange=()=>ir(location.hash=='#impressos');if(location.hash=='#impressos')ir(true)})();
