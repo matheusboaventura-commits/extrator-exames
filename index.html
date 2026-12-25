@@ -92,10 +92,17 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* Abas: extrator e impressos (impressos.html carrega só quando a aba é aberta) */
+.abas{display:flex;gap:4px;justify-content:center;padding:8px 10px 0;background:var(--card);border-bottom:1px solid var(--line)}
+.abas button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:42px;padding:0 18px;font-size:15px;color:var(--mute)}
+.abas button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+body.imp{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#pImp{flex:1;width:100%;border:0;display:block;background:#f3f5f8}
 </style>
 </head>
 <body>
-<div class="wrap">
+<nav class="abas" role="tablist" aria-label="Ferramentas"><button role="tab" id="aExt" aria-controls="pExt" aria-selected="true">Extrator de exames</button><button role="tab" id="aImp" aria-controls="pImp" aria-selected="false" tabindex="-1">Impressos</button></nav>
+<div class="wrap" id="pExt" role="tabpanel" aria-labelledby="aExt">
 <main class="app">
   <header class="top">
     <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Extrator de exames</h1>
@@ -175,8 +182,9 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v104</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 25/12 · v105</b></p>
 </div>
+<iframe id="pImp" role="tabpanel" aria-labelledby="aImp" title="Impressos médicos" hidden></iframe>
 <div class="toast" id="toast">Copiado</div>
 
 <script>
@@ -1359,6 +1367,13 @@ $('bCopyT').onclick=()=>copy(lastTSV);
 for(const el of document.querySelectorAll('input[type=radio]'))el.addEventListener('change',()=>{try{localStorage.setItem('ext-'+el.name,el.value)}catch(e){}if(last&&(STASH.length||$('inp').value.trim()))($('outT').textContent==='Exames por categoria'?categ:compact)()});
 try{for(const nm of ['df','ord','dif','dmoSc','ocrEng']){const v=localStorage.getItem('ext-'+nm);const el=v&&document.querySelector(`input[name=${nm}][value="${v}"]`);if(el)el.checked=true}}catch(e){}
 }
+</script>
+<script>
+(()=>{const e=document.getElementById('aExt'),m=document.getElementById('aImp'),pe=document.getElementById('pExt'),pm=document.getElementById('pImp');
+const ir=(imp,url)=>{if(imp&&!pm.src)pm.src='impressos.html';pe.hidden=imp;pm.hidden=!imp;document.body.classList.toggle('imp',imp);e.setAttribute('aria-selected',!imp);m.setAttribute('aria-selected',imp);e.tabIndex=imp?-1:0;m.tabIndex=imp?0:-1;document.title=imp?'Impressos médicos':'Extrator de exames';if(url)history.replaceState(null,'',imp?'#impressos':location.pathname+location.search)};
+e.onclick=()=>ir(false,true);m.onclick=()=>ir(true,true);
+document.querySelector('.abas').onkeydown=k=>{if(k.key!='ArrowLeft'&&k.key!='ArrowRight')return;const v=pe.hidden;ir(!v,true);(v?e:m).focus()};
+onhashchange=()=>ir(location.hash=='#impressos');if(location.hash=='#impressos')ir(true)})();
 </script>
 </body>
 </html>
