@@ -106,7 +106,7 @@ body.imp{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 <main class="app">
   <header class="top">
     <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Extrator de exames</h1>
-    <p>DASA · Fleury · Rede D'Or · HC/InCor</p>
+    <p>DASA · Fleury · Rede D'Or · HC/InCor · Tecnolab</p>
   </header>
   <div class="body">
     <section class="card">
@@ -221,7 +221,7 @@ const DIFF=new Set(['Neut','Seg','Bast','Linf','LinfAt','Mono','Eos','Baso','Met
 const TITER=new Set(['FAN','ANCA','ACA']);
 const SERO=[['CITOMEGALOVIRUS|\\bCMV\\b','CMV'],['TOXOPLASM','Toxo'],['RUBEOLA','Rubeola'],['EPSTEIN|\\bEBV\\b|MONONUCLEOSE','EBV'],['HEPATITE A\\b|\\bHAV\\b','HepA'],['VARICELA|ZOSTER','VZV'],['SARAMPO','Sarampo'],['CAXUMBA','Caxumba'],['HERPES','HSV'],['DENGUE','Dengue'],['CHIKUNGUNYA','Chik'],['ZIKA','Zika'],['CARDIOLIPINA','aCL'],['BETA[\\s-]?2[\\s-]?GLICOPROTEINA|\\bB2[\\s-]?GLICOPROTEINA|\\bB2[\\s-]?GP[I1]\\b','aB2GP1'],['ANTI[\\s-]?HBC','AntiHBc'],['MYCOPLASMA','Mycoplasma'],['CHAGAS|TRYPANOSOMA','Chagas'],['HTLV','HTLV']].map(([r,k])=>[new RegExp(r),k]);
 const HDR=[[/^(HEMOGRAMA|ERITROGRAMA|PLAQUETOGRAMA|SERIE VERMELHA|SERIE BRANCA|LEUCOGRAMA|BIOQUIMICA)/,null],[/^ELETROFORESE\s+D[AE]S?\s+PROTEINAS/,'EFP'],[/^BILIRRUBINAS?\s*(,|$|SERICAS?|TOTAL\s+E\s+FRA)/,'BIL'],[/GASOMETRIA.*VENOS/,'GasoV'],[/GASOMETRIA/,'GasoA'],[/URINA\s*(TIPO|ROTINA|1\b|I\b)|ROTINA\s+DE\s+URINA|\bEAS\b|URINALISE|SUMARIO\s+DE\s+URINA|ELEMENTOS\s+ANORMAIS/,'U1']];
-const LABS=[[/FLEURY|\bA\+\s*MEDICINA/,'Fleury'],[/\bDASA\b|DELBONI|LAVOISIER|ALTA\s+(DIAGNOSTICOS|EXCELENCIA)|SERGIO\s+FRANCO|BRONSTEIN|EXAME\s+MEDICINA/,'DASA'],[/REDE\s*D.?\s*OR|LABS\s*D.?\s*OR|\bD.OR\b|SAO\s+LUIZ/,"Rede D'Or"]];
+const LABS=[[/FLEURY|\bA\+\s*MEDICINA/,'Fleury'],[/\bDASA\b|DELBONI|LAVOISIER|ALTA\s+(DIAGNOSTICOS|EXCELENCIA)|SERGIO\s+FRANCO|BRONSTEIN|EXAME\s+MEDICINA/,'DASA'],[/REDE\s*D.?\s*OR|LABS\s*D.?\s*OR|\bD.OR\b|SAO\s+LUIZ/,"Rede D'Or"],[/TECNOLAB/,'Tecnolab']];
 const DATE_LBL=/DATA\s*(D[AEO]\s*)?COLETA|COLETADO\s*EM|COLETA[\s.]*(EM|:)|DT\.?\s*(DE\s*)?COLETA|DATA\s*(D[OE]\s*)?(EXAME|ATENDIMENTO|ENTRADA|CADASTRO|PEDIDO)|ATENDIMENTO\s*:|ENTRADA\s*:|DATA\s*:/;
 const SKIP=/\bCRM\b|\bCRF\b|\bCRBM\b|\bCRBIO|LIBERAD|ASSINAD|RESPONSAVEL|PAGINA|PROTOCOLO|\bPEDIDO\b|\bCNES\b|CNPJ|TELEFONE|\bCEP\b|\bRQE\b|EMISSAO|IMPRESS|NASCIMENTO|\bIDADE\b|\bRG\b|\bCPF\b|CONVENIO|CARTEIRINHA|\bFICHA\b|\bOS\b|ORDEM DE SERVICO|SAC\b|WWW\.|HTTP|DATA\s+DA\s+GERACAO|^HASH\b|LOCAL\s+DE\s+EXECUCAO|VALIDE\s+SEU\s+LAUDO|ASSINATURA|IMPRESSO|^CLIENTE|^MEDICO\s*:/;
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[–—−\u00ad]/g,'-').replace(/[ \t]/g,' ').replace(/ +/g,' ').trim();
@@ -247,7 +247,7 @@ function extract(r,abbr,dif){
   const nums=[];let m;NUM.lastIndex=0;
   while((m=NUM.exec(r))){const after=r.slice(m.index+m[0].length,m.index+m[0].length+10);nums.push({v:m[0].replace(/\s+/g,''),i:m.index,pct:/^\s*%/.test(after),titer:/^1$/.test(m[0])&&/^\s*[:\/]\s*\d/.test(after),rng:/^\s*A\s+\d/.test(after)})}
   if(/\.BE$/.test(abbr)&&nums.length&&/-\s*$/.test(r.slice(0,nums[0].i))&&!/\d/.test(r.slice(0,nums[0].i)))nums[0].v='-'+nums[0].v;
-  if((abbr==='Leuco'||abbr==='Plaq'||DIFF.has(abbr))){for(const n of nums){const af=r.slice(n.i+n.v.length,n.i+n.v.length+8);if(/^\s*MIL\b/.test(af)&&!n.pct){const x=parseFloat(n.v.replace(/\./g,'').replace(',','.'));if(!isNaN(x))n.v=Math.round(x*1000).toLocaleString('pt-BR')}}}
+  if((abbr==='Leuco'||abbr==='Plaq'||DIFF.has(abbr))){for(const n of nums){const af=r.slice(n.i+n.v.length,n.i+n.v.length+8);if(/^\s*MIL\b/.test(af)&&!n.pct){const x=parseFloat((/^\d+\.\d{1,2}$/.test(n.v)?n.v:n.v.replace(/\./g,'')).replace(',','.'));if(!isNaN(x))n.v=Math.round(x*1000).toLocaleString('pt-BR')}}}
   const q=QUAL.exec(r);const qi=q?q.index:1e9;
   const tm=/\b1\s*[:\/]\s*(\d{2,5})/.exec(r);
   if(DIFF.has(abbr)&&nums.length){
@@ -855,8 +855,22 @@ function glueSplit(raw){const out=[];
       v=v.trim().replace(/^(\d+)\.(\d{1,2})$/,'$1,$2');ref=ref.replace(/;\s*$/,'');
       if(!v)continue;out.push(name+': '+v+(ref?'   '+ref.trim():''))}}
   return out}
+/* Tecnolab (Hospital Santa Helena): decimal com ponto, "Coleta(dd/mm/aaaa hh:mm)" no rodapé de cada exame */
+function tecPre(raw){if(!/tecnolab/i.test(raw.join(' ')))return raw;const out=[];
+  for(const l0 of raw){let l=l0||'';
+    const c=/^\s*Colet[as]\s*\(?\s*(\d{2}\/\d{2}\/\d{4})\s*(\d{2}:\d{2})?/i.exec(l);
+    if(c){out.push('Coletado em: '+c[1]+(c[2]?' '+c[2]:'')+' Liberado');continue}
+    if(/^\s*(Liberado\s*\(|Libera[çc][ãa]o\s*:|Autenticidade|ATEN[ÇC][ÃA]O\s*:|An[áa]lise realizada|CNES\b|ISI\s*:|N\.?\s*Registro|D?t\.?\s*Cadastro|Emiss[ãa]o)/i.test(l)||/\bM[ée]dico\s*:|\bPedido\s*:/i.test(l)){out.push(/tecnolab/i.test(l)?'Tecnolab':'');continue}
+    if(/^\s*TEMPO DE (ATIVIDADE DE PROTROMBINA|TROMBOPLASTINA PARCIAL ATIVADA)\s*\([A-Z]+\)\s*$/i.test(l)){out.push('');continue}
+    l=l.replace(/^(\s*)DOSAGEM\s+D[EAO]\s+/i,'$1').replace(/PROTE[IÍ]NA\s*["“”'´`]+\s*C\s*["“”'´`]+\s*REATIVA/i,'PROTEINA C REATIVA')
+     .replace(/^(\s*)Tempo\s+(?:de\s+)?Protrombina/i,'$1Tempo de Protrombina').replace(/^(\s*)I\.\s?N\.\s?R\b\.?/i,'$1INR ')
+     .replace(/^(\s*)Tempo\s+Trombop\w*\.?\s*Parcial\s+Ativad[ao]/i,'$1TTPA').replace(/^(\s*)Contagem\s+de\s+plaquetas/i,'$1Plaquetas')
+     .replace(/\.{2,}\s*:?/g,': ').replace(/(?<![\d.,\/])(\d{1,3})\.(\d{1,2})(?![\d.,\/])/g,'$1,$2').replace(/(?<![\d.,\/])0\.(\d{3,})(?![\d.,\/])/g,'0,$1')
+     .replace(/(?<![\d.,\/])(\d{1,3})(\d{3})(?=\s*(?:a\s+\d+\s*)?\/?\s*mm[3³])/gi,'$1.$2');
+    out.push(l)}
+  return out}
 function parse(text,opt){
-  let raw=hapPre(glueSplit(glueRD(text)||text.split(/\r?\n/)));if(/rdsl\.com\.br|Hash laudo:/i.test(text))raw=rdslPre(raw);const L=raw.map(norm);
+  let raw=tecPre(hapPre(glueSplit(glueRD(text)||text.split(/\r?\n/))));if(/rdsl\.com\.br|Hash laudo:/i.test(text))raw=rdslPre(raw);const L=raw.map(norm);
   const PFPS=pfAll(raw),PFP=PFPS.length?PFPS:null;const ECO=echoParse(raw);if(ECO)for(const i of ECO.lines)L[i]='';const LIQ=liqParse(raw);const DMO=dmoParse(raw,opt);const CAT=(()=>{const nz=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();const TI=/CATETERISMO (CARDIACO DIREITO|DE CAMARAS (CARDIACAS )?DIREITAS|DIREITO)|CATETERISMO CARDIACO D\b/;
     const tis=[];for(let i=0;i<raw.length;i++)if(TI.test(nz(raw[i])))tis.push(i);if(tis.length<2)return catParse(raw);
     const st=tis.map((t,k)=>{const lo=k?tis[k-1]+1:0;let s0=t;for(let j=t;j>=Math.max(lo,t-25);j--)if(/^\s*DATA\s*:\s*\d{2}\/\d{2}\/\d{2,4}/.test(nz(raw[j]))){s0=j;break}return k?Math.max(s0,lo):0});
@@ -1247,7 +1261,7 @@ function vrVal(x){const vs=String(x.v).replace(/^TXT:/,'').trim();if(/^[<>\u2264
 function vrFit(x){const vv=vrVal(x);if(!vv)return null;const ok=[];
   for(const r of vrRanges(x)){let v=vv.v;if(r.pct){if(vv.pct!=null)v=vv.pct;else if(/^(Neut|Linf|Mono|Eos|Baso|Bast|Seg|Blast|Mielo|Metamielo|Promielo|LinfAt)/.test(x.abbr))continue}else if(vv.pct!=null&&false){}
     const ref=isFinite(r.hi)?r.hi:r.lo;if(r.mil&&ref&&Math.abs(v/ref)>5)v=v/1000;
-    const near=b=>isFinite(b)&&(b===0||v===0||(Math.abs(v/b)<50&&Math.abs(b/v)<50)||(r.same&&!isFinite(r.lo)&&b===r.hi&&v>b&&v/b<1000));if(!(near(r.hi)||near(r.lo)))continue;ok.push({r,v})}
+    const near=b=>isFinite(b)&&(b===0||v===0||(Math.abs(v/b)<50&&Math.abs(b/v)<50)||((r.same||x.abbr==='PCR')&&!isFinite(r.lo)&&b===r.hi&&v>b&&v/b<1000));if(!(near(r.hi)||near(r.lo)))continue;ok.push({r,v})}
   return ok.length?ok:null}
 function vrFlag(x){if(!x||(x.abbr in AUTO)||/^(E2|FSH|LH|TestoT|TestoL|Prog|SDHEA|17OHP|SHBG)$/.test(x.abbr))return null;if(x.abbr==='VitD'){const vs=String(x.v).replace(/^TXT:/,'').trim();const n=numOf(vs.replace(/^[<>\u2264\u2265]\s*/,''));if(isNaN(n))return null;if(/^[>\u2265]/.test(vs))return n>=100?'hi':null;return n<30?'lo':(n>100?'hi':null)}{const vs=String(x.v).replace(/^TXT:/,'').trim();const sm=/^([<>\u2264\u2265])\s*(-?\d+(?:,\d+)?)/.exec(vs);if(sm){const n=numOf(sm[2]);const rs=vrRanges(x).filter(r=>!r.pct&&[r.lo,r.hi].some(b=>isFinite(b)&&b!==0&&n/b<50&&b/n<50));if(!rs.length)return null;if(/[<\u2264]/.test(sm[1])&&rs.every(r=>isFinite(r.lo)&&n<=r.lo))return 'lo';if(/[>\u2265]/.test(sm[1])&&rs.every(r=>isFinite(r.hi)&&n>=r.hi))return 'hi';return null}}const ok=vrFit(x);if(!ok)return null;
   const abs=ok.filter(o=>!o.r.pct),vv=vrVal(x),use=abs.length?abs:(vv&&vv.pct!=null?[]:ok);if(!use.length)return null;
