@@ -175,7 +175,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px}
     </section>
   </div>
 </main>
-<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v101</b></p>
+<p class="note">Tudo roda no seu navegador; o texto colado não é enviado a lugar nenhum. Confira sempre com o laudo original. <b>Versão 24/12 · v102</b></p>
 </div>
 <div class="toast" id="toast">Copiado</div>
 
@@ -667,7 +667,7 @@ function dmoScan(raw){const T=raw.join('\n');if(!/BMD|DENSITOMETRI|T-?\s?score/i
     pages_out.push({dt,dev,side,site:st,rows});for(let i=pg.a;i<pg.b;i++)used.push(i)}
   {const gd=allDev.filter(Boolean).sort((a,b)=>b.length-a.length)[0];if(gd)for(const p of pages_out){const L=Object.values(p.rows).some(v=>v.lun);if((!p.dev&&(L?/Lunar/.test(gd):!/Lunar/.test(gd)))||(p.dev&&gd.startsWith(p.dev)))p.dev=gd}}
   return pages_out.length?{pages:pages_out,used}:null}
-function dmoParse(raw,opt){const S=dmoScan(raw);const sc=(opt&&opt.dmoSc)||'tz';const ex=((opt&&opt.dmoEx)||[]).map(Number);const rem=[1,2,3,4].filter(v=>!ex.includes(v));let spK='L1-L4';if(ex.length&&rem.length>=2){const runs=[];for(const v of rem){const r=runs[runs.length-1];if(r&&v===r[1]+1)r[1]=v;else runs.push([v,v])}spK=runs.map(([a,b])=>a===b?'L'+a:'L'+a+'-L'+b).join(',')}if(!S)return null;const items=[];
+function dmoParse(raw,opt){const S=dmoScan(raw);if(S&&opt&&opt.dmoDev)for(const p of S.pages)p.dev=opt.dmoDev;const sc=(opt&&opt.dmoSc)||'tz';const ex=((opt&&opt.dmoEx)||[]).map(Number);const rem=[1,2,3,4].filter(v=>!ex.includes(v));let spK='L1-L4';if(ex.length&&rem.length>=2){const runs=[];for(const v of rem){const r=runs[runs.length-1];if(r&&v===r[1]+1)r[1]=v;else runs.push([v,v])}spK=runs.map(([a,b])=>a===b?'L'+a:'L'+a+'-L'+b).join(',')}if(!S)return null;const items=[];
   for(const {dt,dev,side,site:st,rows} of S.pages){const keys=Object.keys(rows);const add=(lbl,r)=>items.push({dt,lbl,dev,side,...r});
     if(st!=='fa'){if(rows[spK])add(spK,rows[spK]);if(rows.NECK)add('CF',rows.NECK);if(rows.TOTAL&&(st==='hip'||rows.NECK||rows.TROCH))add('FT',rows.TOTAL)}
     else if(st==='fa'){const k=rows['1/3']?'1/3':rows['33%']?'33%':null;if(k)add('R33%',rows[k])}}
@@ -1342,7 +1342,7 @@ $('inp').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('
 $('bEx').onclick=()=>{$('inp').value=SAMPLE;compact()};
 $('bAdd').onclick=()=>{const t=$('inp').value;if(!t.trim()){toast('Cole um laudo antes');return}STASH.push({text:t,label:stashLabel(t)});$('inp').value='';stashDraw();compact();$('inp').focus();toast('Laudo guardado — cole o próximo')};
 $('bOcrRaw').onclick=()=>{const t=$('ocrRaw').textContent;try{navigator.clipboard.writeText(t).then(()=>toast('Leitura bruta copiada'))}catch(e){}};
-for(const el of [...document.querySelectorAll('input[name=dmoEx]'),$('dmoDev'),$('dmoDt')])el.addEventListener('change',()=>{if(STASH.length||$('inp').value.trim())($('outT').textContent==='Exames por categoria'?categ:compact)()});
+{const rr=()=>{if(STASH.length||$('inp').value.trim())($('outT').textContent==='Exames por categoria'?categ:compact)()};for(const el of [...document.querySelectorAll('input[name=dmoEx]'),$('dmoDev'),$('dmoDt')])for(const ev of ['change','input'])el.addEventListener(ev,rr)}
 $('bClr').onclick=()=>{for(const el of document.querySelectorAll('input[name=dmoEx]'))el.checked=false;$('dmoDev').value='';$('dmoDt').value='';try{$('ocrRaw').textContent='';$('ocrRawW').hidden=true}catch(e){}STASH.length=0;stashDraw();$('inp').value='';$('legend').hidden=true;$('graphWrap').hidden=true;graph.sel=null;$('out').innerHTML='<span class="empty">O resultado compactado aparece aqui.</span>';$('det').textContent='';$('tabWrap').style.display='none';$('unkWrap').style.display='none'};
 $('bCopy').onclick=()=>{const o=$('out');if(o.querySelector('.empty'))return;const txt=o.textContent;const c=o.cloneNode(true);c.querySelectorAll('.hl').forEach(e=>{const b=document.createElement('b');b.textContent=e.textContent;e.replaceWith(b)});const html='<div>'+c.innerHTML.split('\n').join('<br>')+'</div>';copyRich(txt,html)};
 $('bCopyT').onclick=()=>copy(lastTSV);
