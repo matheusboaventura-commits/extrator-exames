@@ -855,8 +855,22 @@ function glueSplit(raw){const out=[];
       v=v.trim().replace(/^(\d+)\.(\d{1,2})$/,'$1,$2');ref=ref.replace(/;\s*$/,'');
       if(!v)continue;out.push(name+': '+v+(ref?'   '+ref.trim():''))}}
   return out}
+/* Série vermelha do Tecnolab: lida pela sequência de unidades (m/uL, g/dL, %, fL, pg, g/dL, %), pois a ordem do texto copiado do PDF varia */
+function tecRed(raw){const LB=/Gl[óo]b\w*\.?\s*Vermelh|Hem[áa]cias|Hemoglobina|Hemat[óo]crito|\bVCM\b|\bC?HCM\b|\bRDW\b/i,WB=/Leuc[óo]citos|Neutr[óo]filos/i;
+  const N='(\\d+(?:[.,]\\d+)?)',G='[^\\d]*?',US=['g\\s*\\/\\s*dL','%','fL','pg','g\\s*\\/\\s*dL','%'],NM=['Hemoglobina','Hematócrito','VCM','HCM','CHCM','RDW'];
+  const RV=new RegExp(US.map(u=>N+'\\s*'+u).join(G),'i'),RR=new RegExp(US.slice(0,5).map(u=>N+'\\s*a\\s*'+N+'\\s*'+u).join('[\\s\\S]{0,60}?')+'[\\s\\S]{0,60}?Inferior\\s+a\\s+'+N+'\\s*%','i');
+  const segs=[];let cur=[];for(const l of raw){cur.push(l||'');if(/^\s*Colet[as]\s*\(?\s*\d{2}\/\d{2}\/\d{4}/i.test(l||'')){segs.push(cur);cur=[]}}if(cur.length)segs.push(cur);
+  const f=s=>parseFloat(s.replace(',','.'));
+  return segs.flatMap(sg=>{if(!sg.some(l=>LB.test(l)))return sg;const t=sg.join('\n');
+    const st=t.replace(/\d+(?:[.,]\d+)?\s*a\s*\d+(?:[.,]\d+)?\s*(m\/uL|g\/dL|fL|pg|%)/gi,' ').replace(/Inferior\s+a\s+\d+(?:[.,]\d+)?\s*%/gi,' ');
+    const m=RV.exec(st);
+    if(m&&Math.abs(f(m[1])/f(m[2])*100-f(m[5]))<1.5){const q=RR.exec(t);
+      const nw=NM.map((n,i)=>n+': '+m[i+1]+' '+['g/dL','%','fL','pg','g/dL','%'][i]+(q?(i<5?' '+q[1+2*i]+' a '+q[2+2*i]+' '+['g/dL','%','fL','pg','g/dL'][i]:' Inferior a '+q[11]+' %'):''));
+      return nw.concat(sg.map(l=>LB.test(l)&&!WB.test(l)?'':l))}
+    const lone=l=>LB.test(l)&&!/\d/.test(l);
+    return sg.map((l,i)=>lone(l)&&(lone(sg[i-1]||'')||lone(sg[i+1]||''))?'':l)})}
 /* Tecnolab (Hospital Santa Helena): decimal com ponto, "Coleta(dd/mm/aaaa hh:mm)" no rodapé de cada exame */
-function tecPre(raw){if(!/tecnolab/i.test(raw.join(' ')))return raw;const out=[];
+function tecPre(raw){if(!/tecnolab/i.test(raw.join(' ')))return raw;raw=tecRed(raw);const out=[];
   for(const l0 of raw){let l=l0||'';
     const c=/^\s*Colet[as]\s*\(?\s*(\d{2}\/\d{2}\/\d{4})\s*(\d{2}:\d{2})?/i.exec(l);
     if(c){out.push('Coletado em: '+c[1]+(c[2]?' '+c[2]:'')+' Liberado');continue}
