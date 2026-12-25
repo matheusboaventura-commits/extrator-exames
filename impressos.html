@@ -147,18 +147,21 @@ const LAB=[[[
 [[
  ['Lúpus, Sjögren e DMTC',['FAN','Anti-dsDNA','Anti-Sm','Anti-RNP','Anti-Ro (SSA)','Anti-La (SSB)','Anti-P ribossomal','Complemento C3','Complemento C4']],
  ['Síndrome antifosfolípide',['Anticoagulante lúpico','Anticardiolipina IgG e IgM','Anti-beta-2-GP I IgG e IgM']],
- ['Artrite reumatoide',['Fator reumatoide','Anti-CCP']]],[
+ ['Artrite reumatoide',['Fator reumatoide','Anti-CCP']],
+  ['Autoimunidade digestiva',['Antimitocôndria','Antimúsculo liso','Anti-LKM1','Anticélula parietal','Antitransglutaminase IgA']]],[
  ['Esclerose sistêmica',['Anti-Scl-70','Anticentrômero','Anti-RNA polimerase III','Anti-U3RNP (antifibrilarina)','Anti-Th/To','Anti-PM/Scl']],
  ['Miopatias inflamatórias',['Painel de miosites','Anti-Jo-1','Anti-HMG-CoA redutase']],
  ['Vasculites',['ANCA','Anti-PR3','Anti-MPO','Crioglobulinas']],
-  ['Marcadores cardíacos',['Troponina','BNP ou NT-proBNP']]],[
+  ['Marcadores cardíacos',['Troponina','BNP ou NT-proBNP']],
+  ['Metabolismo do cobre',['Ceruloplasmina','Cobre urinário 24h']]],[
  ['Urina - amostra isolada',['Sódio urinário','Potássio urinário','Cloro urinário','Fósforo urinário','Ureia urinária','Osmolalidade urinária']],
  ['Urina de 24 horas',['Proteinúria 24h','Creatinina urinária 24h','Cálcio urinário 24h','Oxalato urinário 24h','Citrato urinário 24h','Ácido úrico urinário 24h','Fósforo urinário 24h']],
   ['Hormônios',['Cortisol','ACTH','FSH','LH','Estradiol','Testosterona total','Testosterona livre','Prolactina','IGF-1','17-OH-progesterona']]]]];
 const IMG=[[
  ['Radiografias',[['Radiografia de tórax','PA e perfil'],['Radiografia de mãos e punhos','Bilateral'],['Radiografia de joelhos','Bilateral'],['Radiografia de pés','Bilateral'],['Radiografia de coluna cervical'],['Radiografia de coluna torácica'],['Radiografia de coluna lombar'],['Radiografia de articulações sacroilíacas']]],
- ['Tomografia e densitometria',[['TC de tórax de alta resolução','Fases inspiratória e expiratória'],['Densitometria óssea','Coluna lombar e fêmur']]]],[
- ['Ressonância e ultrassom',[['RM de articulações sacroilíacas sem contraste','T1, T2 e STIR, com sequência volumétrica ou','TC sintética'],['RM de mãos e punhos'],['RM de coxas'],['Ultrassom de mãos e punhos','Bilateral, com power Doppler']]],
+ ['Tomografia e densitometria',[['TC de tórax de alta resolução','Fases inspiratória e expiratória'],['Densitometria óssea','Coluna lombar e fêmur']]],
+  ['Endoscopia',[['Endoscopia digestiva alta'],['Colonoscopia']]]],[
+ ['Ressonância e ultrassom',[['RM de articulações sacroilíacas sem contraste','T1, T2 e STIR, com sequência volumétrica ou','TC sintética'],['RM de mãos e punhos'],['RM de coxas'],['Ultrassom de mãos e punhos','Bilateral, com power Doppler'],['Ultrassom de abdome superior'],['Ultrassom de abdome total']]],
  ['Coração',[['Ecocardiograma transtorácico'],['Eletrocardiograma'],['MAPA','Monitorização ambulatorial da pressão arterial']]],
  ['Função pulmonar e neuromuscular',[['Espirometria','Com prova broncodilatadora'],['Prova de função pulmonar completa','Espirometria com broncodilatador, pletismografia','e DLCO'],['Eletroneuromiografia']]]]];
 const AP=['40601110','Anatomopatológico (microscopia óptica)'],IFD=['40601277','Imunofluorescência direta'];
@@ -230,9 +233,9 @@ async function gerar(tipo,lo,med,v,ck){
   ps.forEach((pi,k)=>{head('SOLICITAÇÃO DE EXAMES',(pi?'Autoimunidade, hormônios e urina complementar':'Exames gerais')+' - folha '+(k+1)+' de '+ps.length);pac(v.cid,1);
    LAB[pi].forEach((gs,ci)=>{const x=15+ci*61.5;let y=63;gs.forEach(([g,it])=>{rc(x,y,57,5.6,{color:T});t(g,x+2,y+4,9,{b:1,c:B});y+=7.6;it.forEach(e=>{cx(e,ck.has(e),x+1,y);t(e,x+6.2,y+2.9,9.5);y+=5.35});y+=2.6})});
    outros('Outros exames - '+(pi?'autoimunidade':'gerais'),v['outros'+pi],226,20,'Outros exames / observações');foot(266)})}
- if(tipo=='imagem'){head('SOLICITAÇÃO DE EXAMES','Imagem e exames funcionais');pac(v.cid,1);
+ if(tipo=='imagem'){head('SOLICITAÇÃO DE EXAMES','Imagem, endoscopia e exames funcionais');pac(v.cid,1);
   IMG.forEach((gs,ci)=>{const x=15+ci*92.5;let y=64;gs.forEach(([g,it])=>{rc(x,y,87.5,5.8,{color:T});t(g,x+2,y+4.1,9,{b:1,c:B});y+=8.6;it.forEach(([e,...ds])=>{cx(e,ck.has(e),x+1,y);t(e,x+6.4,y+2.9,10);ds.forEach((q,i)=>t(q,x+6.4,y+7+i*3.9,8.5,{c:G}));y+=6.8+ds.length*3.9});y+=3})});
-  outros('Outros exames e observações',v.outrosImg,199,46,'Outros exames / segmento, lateralidade, contraste e observações');foot(266)}
+  outros('Outros exames e observações',v.outrosImg,212,33,'Outros exames / segmento, lateralidade, contraste e observações');foot(266)}
  if(BIO[tipo]){const z=BIO[tipo];head(z.h||'SOLICITAÇÃO DE BIÓPSIA');pac(v['cid_'+tipo]);t('Solicito:',15,62,9,{c:G});t(z.t,15,69,15,{b:1});t(z.d,15,75,10.5);let y=83;
   const bar=g=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};bar(z.s||'Procedimentos');t('Código TUSS',193,y+4.1,9,{b:1,c:B,a:'r'});y+=9;
   z.p.forEach(([c,e])=>{cx(c+' '+e,!ck.has('-'+tipo+c),16,y);t(e,21.4,y+2.9,10.5);t(c,193,y+2.9,10.5,{a:'r'});y+=7});y+=4;bar('Indicação clínica');y+=8;fld('Indicação clínica',v['ind_'+tipo],15,y,180,95,{m:1,s:11.5});foot(266)}
@@ -278,7 +281,7 @@ function tela(){$('#nav').innerHTML=Object.entries(TIPOS).map(([k,n])=>`<button 
  else{const bi=BIO[tipo];h+=D+inp('nascimento','Nascimento','q','inputmode="numeric" placeholder="dd/mm/aaaa"')+inp('convenio','Convênio / carteirinha','q')+inp(bi?'cid_'+tipo:'cid','CID-10','q');
   if(bi){GA=[];h+=area('ind_'+tipo,'Indicação clínica: ajuste ao paciente antes de imprimir',7)+'</div><div style="margin-top:16px">'+bi.p.map(([c,e])=>chk('-'+tipo+c,!M.has('-'+tipo+c),`<span>${e}</span><b>${c}</b>`)).join('')+'</div>'}
   else{h+=inp('indicacao','Indicação clínica')+'</div>';GA=tipo=='lab'?LAB.flat(2):IMG.flat();h+=grupos(GA);h+='<div class="g">'+(tipo=='lab'?area('outros0','Outros exames gerais',2)+area('outros1','Outros exames de autoimunidade, hormônios e urina',2):area('outrosImg','Outros exames, lateralidade, contraste e observações',3))+'</div>'}}
- $('#fm').innerHTML='<h1>'+(BIO[tipo]?.t||{receituario:'Receituário comum',especial:'Receita de controle especial, 2 vias',lab:'Exames laboratoriais',imagem:'Exames de imagem e funcionais',terapia:'Terapias endovenosas e imunobiológicos',vacinas:'Encaminhamento para vacinas',evolucao:'Evolução e exame físico'}[tipo])+'</h1>'+h;agendar()}
+ $('#fm').innerHTML='<h1>'+(BIO[tipo]?.t||{receituario:'Receituário comum',especial:'Receita de controle especial, 2 vias',lab:'Exames laboratoriais',imagem:'Exames de imagem, endoscopia e funcionais',terapia:'Terapias endovenosas e imunobiológicos',vacinas:'Encaminhamento para vacinas',evolucao:'Evolução e exame físico'}[tipo])+'</h1>'+h;agendar()}
 let tm,url,vez=0;const grande=matchMedia('(min-width:1001px)');
 const MARQ='Marque o relatório, a receita ou os dois.',vazioTer=()=>tipo=='terapia'&&!V.comRel&&!V.comRec;
 const fazer=()=>gerar(tipo,L_(),S.medico,V,M);
