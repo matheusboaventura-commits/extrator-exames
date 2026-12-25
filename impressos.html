@@ -171,6 +171,7 @@ const IMG=[[
  ['Função pulmonar e neuromuscular',[['Espirometria','Com prova broncodilatadora'],['Prova de função pulmonar completa','Espirometria com broncodilatador, pletismografia','e DLCO'],['Eletroneuromiografia']]]]];
 const AP=['40601110','Anatomopatológico (microscopia óptica)'],IFD=['40601277','Imunofluorescência direta'];
 const BIO={
+ oftalmo:{h:'ENCAMINHAMENTO',l:'Encaminho à:',t:'Oftalmologia',d:'Rastreio de maculopatia por hidroxicloroquina',cid:'M32.1',p:[],i:'Paciente portador(a) de lúpus eritematoso sistêmico em uso de hidroxicloroquina ___ mg/dia (___ mg/kg/dia) desde ___, necessita de fundoscopia, campimetria e tomografia de coerência óptica (OCT) para rastreio de maculopatia induzida por hidroxicloroquina.'},
  hla:{h:'SOLICITAÇÃO DE EXAME',s:'Exame',t:'HLA-B27',d:'Fenotipagem/genotipagem',cid:'M45',p:[['40314430','HLA-B27']],i:'Paciente do sexo masculino / feminino, ___ anos, com lombalgia crônica de ritmo inflamatório, em investigação de espondiloartrite axial, necessita de HLA-B27 para investigação.'},
  igra:{h:'SOLICITAÇÃO DE EXAME',s:'Exame',t:'IGRA',d:'Ensaio de liberação de interferon gama',cid:'',p:[['40324648 ou 40312474','IGRA (ensaio de liberação de interferon gama)']],i:'Paciente do sexo masculino / feminino, ___ anos, com diagnóstico de ____________________, em programação de tratamento com terapia imunobiológica. Necessita de IGRA para investigação de infecção latente por Mycobacterium tuberculosis antes de intensificar imunossupressão.'},
  glandula:{t:'Biópsia de glândula salivar menor',d:'Labial, com determinação do escore focal (Focus Score)',cid:'M35.0',p:[['30204011','Biópsia de glândula salivar'],['40601110','Anatomopatológico com escore focal (Focus Score)']],
@@ -215,7 +216,7 @@ async function gerar(tipo,lo,med,v,ck){
   lf('Médico(a):','Médico',med.nome,100,y+11.5,160);lf('CRM/UF:','CRM',med.crm,162,y+11.5,195);ln(15,y+16,195,y+16,B,.8);fld('Endereço do local',rod,15,y+17,180,5.2,{s:8.5,a:'c'})};
  const pac=(cid,ind)=>{lf('Paciente:','Paciente',v.paciente,15,43,140);lf('Nascimento:','Nascimento',v.nascimento,143,43,195);lf('Convênio / carteirinha:','Convênio',v.convenio,15,50,140);lf('CID-10:','CID-10',cid,143,50,195);if(ind)lf('Indicação clínica:','Indicação clínica',v.indicacao,15,57,195)};
  const outros=(n,val,y,H,lab)=>{t(lab,15,y,8.5,{b:1,c:B});rc(15,y+2,180,H,{borderColor:L,borderWidth:.6});fld(n,val,16,y+2.5,178,H-1,{m:1})};
- const nomes={receituario:'Receituário',especial:'Receita de Controle Especial',lab:'Exames Laboratoriais',imagem:'Exames de Imagem',hla:'HLA-B27',igra:'IGRA',glandula:'Biópsia de Glândula Salivar',pele:'Biópsia de Pele',rim:'Biópsia Renal',vacinas:'Encaminhamento para Vacinas',evolucao:EVO[v.evt]?.[0].replace(' (retorno)',''),terapia:(TER.find(x=>x.id==v.ter)||{}).n};
+ const nomes={receituario:'Receituário',especial:'Receita de Controle Especial',lab:'Exames Laboratoriais',imagem:'Exames de Imagem',hla:'HLA-B27',igra:'IGRA',glandula:'Biópsia de Glândula Salivar',pele:'Biópsia de Pele',rim:'Biópsia Renal',vacinas:'Encaminhamento para Vacinas',oftalmo:'Encaminhamento à Oftalmologia',evolucao:EVO[v.evt]?.[0].replace(' (retorno)',''),terapia:(TER.find(x=>x.id==v.ter)||{}).n};
  d.setTitle(nomes[tipo]+' - '+(lo.nome||''),{showInWindowTitleBar:true});
 
  if(tipo=='receituario'){head('RECEITUÁRIO');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Prescrição',v.prescricao,15,51,180,199,{m:1,s:12});foot(266)}
@@ -241,9 +242,9 @@ async function gerar(tipo,lo,med,v,ck){
  if(tipo=='imagem'){head('SOLICITAÇÃO DE EXAMES','Imagem, endoscopia e exames funcionais');pac(v.cid,1);
   IMG.forEach((gs,ci)=>{const x=15+ci*92.5;let y=64;gs.forEach(([g,it])=>{rc(x,y,87.5,5.8,{color:T});t(g,x+2,y+4.1,9,{b:1,c:B});y+=8.6;it.forEach(([e,...ds])=>{cx(e,ck.has(e),x+1,y);t(e,x+6.4,y+2.9,10);ds.forEach((q,i)=>t(q,x+6.4,y+7+i*3.9,8.5,{c:G}));y+=6.8+ds.length*3.9});y+=3})});
   outros('Outros exames e observações',v.outrosImg,212,33,'Outros exames / segmento, lateralidade, contraste e observações');foot(266)}
- if(BIO[tipo]){const z=BIO[tipo];head(z.h||'SOLICITAÇÃO DE BIÓPSIA');pac(v['cid_'+tipo]);t('Solicito:',15,62,9,{c:G});t(z.t,15,69,15,{b:1});t(z.d,15,75,10.5);let y=83;
-  const bar=g=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};bar(z.s||'Procedimentos');t('Código TUSS',193,y+4.1,9,{b:1,c:B,a:'r'});y+=9;
-  z.p.forEach(([c,e])=>{cx(c+' '+e,!ck.has('-'+tipo+c),16,y);t(e,21.4,y+2.9,10.5);t(c,193,y+2.9,10.5,{a:'r'});y+=7});y+=4;bar('Indicação clínica');y+=8;fld('Indicação clínica',v['ind_'+tipo],15,y,180,95,{m:1,s:11.5});foot(266)}
+ if(BIO[tipo]){const z=BIO[tipo];head(z.h||'SOLICITAÇÃO DE BIÓPSIA');pac(v['cid_'+tipo]);t(z.l||'Solicito:',15,62,9,{c:G});t(z.t,15,69,15,{b:1});t(z.d,15,75,10.5);let y=83;
+  const bar=g=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};if(z.p.length){bar(z.s||'Procedimentos');t('Código TUSS',193,y+4.1,9,{b:1,c:B,a:'r'});y+=9}
+  z.p.forEach(([c,e])=>{cx(c+' '+e,!ck.has('-'+tipo+c),16,y);t(e,21.4,y+2.9,10.5);t(c,193,y+2.9,10.5,{a:'r'});y+=7});if(z.p.length)y+=4;bar('Indicação clínica');y+=8;fld('Indicação clínica',v['ind_'+tipo],15,y,180,95,{m:1,s:11.5});foot(266)}
  if(tipo=='terapia'){const id=v.ter,z=TER.find(x=>x.id==id),bar=(g,y)=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};
   if(v.comRel){head('RELATÓRIO MÉDICO');pac(v['tcid_'+id]);t(z.n,15,64,14,{b:1});bar('Relatório',70);fld('Relatório',v['trel_'+id],15,78,180,130,{m:1,s:11.5});bar('Códigos TUSS',212);fld('Códigos TUSS',v['ttuss_'+id],15,219,180,24,{m:1,s:10});foot(266)}
   if(v.comRec){head('RECEITUÁRIO');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Prescrição',v['trec_'+id],15,51,180,199,{m:1,s:12});foot(266)}}
@@ -257,7 +258,7 @@ async function gerar(tipo,lo,med,v,ck){
  return{bytes:await d.save(),avisos:[...avisos],nome:nomes[tipo]}}
 
 const $=s=>document.querySelector(s),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild},esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TIPOS={receituario:'Receituário',especial:'Controle especial',lab:'Laboratório',imagem:'Imagem',hla:'HLA-B27',igra:'IGRA',glandula:'Biópsia de glândula salivar',pele:'Biópsia de pele',rim:'Biópsia renal',terapia:'Terapias EV e imunobiológicos',vacinas:'Vacinas (CRIE)',evolucao:'Evolução e exame físico'},CH='impressos.v1';
+const TIPOS={receituario:'Receituário',especial:'Controle especial',lab:'Laboratório',imagem:'Imagem',hla:'HLA-B27',igra:'IGRA',glandula:'Biópsia de glândula salivar',pele:'Biópsia de pele',rim:'Biópsia renal',terapia:'Terapias EV e imunobiológicos',vacinas:'Vacinas (CRIE)',oftalmo:'Oftalmologia (HCQ)',evolucao:'Evolução e exame físico'},CH='impressos.v1';
 const CAMPOS=['nome','endereco','cidade','telefone','cnpj','cor','logo'];
 function normal(o){const s=(x,n=200)=>typeof x=='string'?x.slice(0,n):'';if(!o||!Array.isArray(o.locais))throw 0;
  const ls=o.locais.slice(0,60).map(l=>{const r={};for(const c of CAMPOS)r[c]=c=='logo'?(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(l.logo||'')?l.logo:''):s(l[c]);if(!/^#[0-9a-f]{6}$/i.test(r.cor))r.cor='#1f3a5f';return r});
