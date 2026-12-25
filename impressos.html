@@ -148,14 +148,25 @@ pre:{s:'pregabalina',c:1,n:'Pregabalina 75 mg',t:'Pregabalina 75 mg ____________
 am2:{s:'amitriptilina',c:1,n:'Amitriptilina 25 mg',t:'Amitriptilina 25 mg _____________ 2 (duas) caixas\nUso oral, 1 comprimido à noite, antes de dormir.'},
 am1:{s:'amitriptilina',c:1,n:'Amitriptilina 10 mg',t:'Amitriptilina 10 mg _____________ 2 (duas) caixas\nUso oral, 1 comprimido à noite, antes de dormir.'},
 cic:{s:'ciclobenzaprina',n:'Ciclobenzaprina 10 mg, por 2 semanas',t:'Ciclobenzaprina 10 mg _____________ 14 (quatorze) comprimidos\nUso oral, 1 comprimido à noite, antes de dormir, por 2 semanas.'},
-hia:{s:'hialuronato',n:'Hialuronato de sódio colírio',t:'Hialuronato de sódio ___% colírio _____________ Uso contínuo\nUso oftálmico, 1 gota em ambos os olhos, conforme necessidade, pelo menos 4x ao dia.'}};
-const RX={fibro:['Fibromialgia',['dip','du3','du6','pre','am2','am1','cic'],[]],oa:['Osteoartrite',['dic1','dic2','dip','eto','du3','du6'],[]],sicca:['Síndrome sicca',['hia'],['hia']]};
-const rxTexto=(ids,c)=>ids.filter(i=>!!RXI[i].c==c).map((i,n)=>(n+1)+') '+RXI[i].t).join('\n\n');
+hia:{s:'hialuronato',n:'Hialuronato de sódio colírio',t:'Hialuronato de sódio ___% colírio _____________ Uso contínuo\nUso oftálmico, 1 gota em ambos os olhos, conforme necessidade, pelo menos 4x ao dia.'},
+ale:{s:'bisfosfonato',n:'Alendronato 70 mg, semanal',t:'Alendronato 70 mg _____________ Uso contínuo\nUso oral, 1 comprimido 1x por semana, em jejum, 30 min antes do café da manhã, com 1 copo cheio de água. Após o uso, permanecer sentado(a) ou de pé por 30 min. NÃO DEITAR.'},
+ri3:{s:'bisfosfonato',n:'Risedronato 35 mg, semanal',t:'Risedronato 35 mg _____________ Uso contínuo\nUso oral, 1 comprimido 1x por semana, em jejum, 30 min antes do café da manhã, com 1 copo cheio de água. Após o uso, permanecer sentado(a) ou de pé por 30 min. NÃO DEITAR.'},
+ri1:{s:'bisfosfonato',n:'Risedronato 150 mg, mensal',t:'Risedronato 150 mg _____________ Uso contínuo\nUso oral, 1 comprimido 1x por mês, em jejum, 30 min antes do café da manhã, com 1 copo cheio de água. Após o uso, permanecer sentado(a) ou de pé por 30 min. NÃO DEITAR.'},
+d50:{s:'ataque',n:'Colecalciferol 50.000 UI, por 8 semanas',t:'Colecalciferol 50.000 UI _____________ 8 (oito) cápsulas\nUso oral, 1 cápsula 1x por semana, por 8 semanas.'},
+d07:{s:'colecalciferol de manutenção',seg:1,n:'Colecalciferol 7.000 UI, semanal',t:'Colecalciferol 7.000 UI _____________ Uso contínuo\nUso oral, 1 cápsula 1x por semana.'},
+d14:{s:'colecalciferol de manutenção',seg:1,n:'Colecalciferol 14.000 UI, semanal',t:'Colecalciferol 14.000 UI _____________ Uso contínuo\nUso oral, 1 cápsula 1x por semana.'},
+ca2:{s:'carbonato de cálcio',n:'Carbonato de cálcio 500 mg, 2x ao dia',t:'Carbonato de cálcio 500 mg _____________ Uso contínuo\nUso oral, 1 comprimido 2x ao dia, no almoço e no jantar.'},
+ca1:{s:'carbonato de cálcio',n:'Carbonato de cálcio 500 mg, 1x ao dia',t:'Carbonato de cálcio 500 mg _____________ Uso contínuo\nUso oral, 1 comprimido 1x ao dia, no almoço.'}};
+const RX={fibro:['Fibromialgia',['dip','du3','du6','pre','am2','am1','cic'],[]],oa:['Osteoartrite',['dic1','dic2','dip','eto','du3','du6'],[]],osteo:['Osteoporose',['ale','ri3','ri1','d50','d07','d14','ca2','ca1'],[]],sicca:['Síndrome sicca',['hia'],['hia']]};
+// depois do ataque de vitamina D, a manutenção entra sob "Em seguida:"
+const rxTexto=(ids,c)=>{let seg=!ids.includes('d50');return ids.filter(i=>!!RXI[i].c==c).map((i,n)=>{let p='';if(!seg&&RXI[i].seg){p='Em seguida:\n\n';seg=true}return p+(n+1)+') '+RXI[i].t}).join('\n\n')};
 const rxAvisos=ids=>{const s=ids.map(i=>RXI[i].s),h=x=>s.includes(x),o=[];for(const x of new Set(s))if(s.filter(y=>y==x).length>1)o.push('Há duas doses de '+x+' marcadas. Deixe só uma.');
  if(h('duloxetina')&&h('amitriptilina'))o.push('Duloxetina com amitriptilina: risco de síndrome serotoninérgica, e a duloxetina pode elevar o nível da amitriptilina.');
  if(h('duloxetina')&&h('ciclobenzaprina'))o.push('Duloxetina com ciclobenzaprina: risco de síndrome serotoninérgica.');
  if(h('amitriptilina')&&h('ciclobenzaprina'))o.push('Amitriptilina com ciclobenzaprina: estruturas parecidas, soma de sedação e efeito anticolinérgico.');
  if(h('etoricoxibe'))o.push('Etoricoxibe: na osteoartrite, a bula recomenda 60 mg/dia. A dose de 90 mg é para dor aguda, por até 8 dias. Confira risco cardiovascular, renal e digestivo.');
+ if(h('bisfosfonato'))o.push('Bisfosfonato oral: confira cálcio, vitamina D e função renal (não recomendado com depuração de creatinina abaixo de 35 ml/min para alendronato e de 30 ml/min para risedronato), doença do esôfago e se o paciente consegue ficar 30 min sem deitar.');
+ if(h('ataque')&&!h('colecalciferol de manutenção'))o.push('Vitamina D de ataque sem a dose de manutenção.');
  if(h('hialuronato'))o.push('Preencha a concentração do colírio: as apresentações comuns são 0,1%, 0,15% e 0,2%.');return o};
 
 const ILTB={id:'iltb',g:'',n:'Tratamento de ILTB',cid:'Z22.7',tuss:'',rel:'À Unidade Básica de Saúde (UBS),\n\nPaciente portador(a) de ___, portador(a) de infecção latente por Mycobacterium tuberculosis (ILTB) (IGRA ou PPD: ___ | Radiografia de tórax: ___), em programação de terapia imunobiológica, necessita de tratamento com rifapentina + isoniazida 900 mg + 900 mg/semana por 12 semanas.',
