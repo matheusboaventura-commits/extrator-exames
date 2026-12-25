@@ -11,7 +11,8 @@ header{background:#fff;border-top:6px solid var(--c);border-bottom:1px solid var
 #marca{height:46px;min-width:120px;display:flex;align-items:center;font-weight:700;font-size:20px;color:var(--c)}#marca img{max-height:46px;max-width:200px}
 header label{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--mut);min-width:0}
 input,textarea,select{width:100%;border:1px solid #98a3b1;border-radius:6px;padding:9px 10px;background:#fff}select{padding-right:6px}
-textarea{resize:vertical;min-height:110px}
+.ed{border:1px solid #98a3b1;border-radius:6px;padding:9px 10px;background:#fff;min-height:72px;line-height:1.5;overflow:auto;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;position:relative}.ed.vz::before{content:attr(data-ph);position:absolute;color:#6b7280;pointer-events:none;padding-right:10px}
+.lb{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:4px;font-size:14px;color:var(--mut)}.fb{display:flex;gap:4px;flex:none}.fb button{min-height:34px;width:38px;padding:2px;font-size:16px;color:#1f2937}.fb i{font-family:Georgia,serif}.fb [aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
 :focus-visible{outline:3px solid var(--c);outline-offset:2px}
 button{border:1px solid #98a3b1;background:#fff;border-radius:6px;padding:9px 14px;cursor:pointer;min-height:42px}button:hover{background:var(--t)}
 .pri{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}.pri:hover{background:var(--c);filter:brightness(1.12)}
@@ -221,13 +222,16 @@ const BIO={
   i:'Paciente do sexo feminino / masculino, ___ anos, portadora de lúpus eritematoso sistêmico, com proteinúria, hematúria e piora de função renal. Necessita de biópsia renal, com análise por microscopia óptica e imunofluorescência direta, para investigação de nefrite lúpica.'}};
 const TROCAS={'≥':'>=','≤':'<=','→':'->','←':'<-','↑':'aum.','↓':'dim.','−':'-','‑':'-','\u2009':' ','\u202f':' ','\t':'    ','α':'alfa','β':'beta','γ':'gama','μ':'µ','☐':'[ ]','✓':'x'};
 
+// negrito e itálico viajam no texto como dois sinais invisíveis (liga/desliga), sempre fechados na própria linha
+const NEG='\uE001',ITA='\uE002',FMT=/[\uE001\uE002]/g,semFmt=s=>String(s??'').replace(FMT,'');
+const trechos=l=>{const o=[];let b=0,i=0,c='';const fim=()=>{if(c)o.push({t:c,b,i});c=''};for(const q of l){if(q==NEG){fim();b^=1}else if(q==ITA){fim();i^=1}else c+=q}fim();return{o,b,i}};
 // tipo; lo = local; med = médico; v = valores; ck = Set de itens marcados. Devolve {bytes, avisos}
 async function gerar(tipo,lo,med,v,ck){
  const avisos=new Set(),d=await PDFDocument.create(),_=0;let w=210,h=297;
  const f=await d.embedFont(StandardFonts.Helvetica),b=await d.embedFont(StandardFonts.HelveticaBold),set=new Set(f.getCharacterSet());
  const cc=legivel(lo.cor),B=rgb(...cc),T=rgb(...cc.map(x=>x+(1-x)*.92)),logo=lo.logo?await d.embedPng(lo.logo):null;
  d.setLanguage('pt-BR');d.setCreator('Impressos');d.setProducer('Impressos');
- const lim=s=>{let o='';for(const c of String(s||'').normalize('NFC').replace(/\r/g,'')){if(c=='\n'||set.has(c.codePointAt(0)))o+=c;else if(TROCAS[c]!=null)o+=TROCAS[c];else avisos.add('O PDF não aceita o símbolo "'+c+'", que foi retirado.')}return o};
+ const lim=s=>{let o='';for(const c of String(s||'').normalize('NFC').replace(/\r/g,'')){if(c=='\n'||c==NEG||c==ITA||set.has(c.codePointAt(0)))o+=c;else if(TROCAS[c]!=null)o+=TROCAS[c];else avisos.add('O PDF não aceita o símbolo "'+c+'", que foi retirado.')}return o};
  const form=d.getForm(),flds={};let pg;
  const page=()=>{pg=d.addPage([w*mm,h*mm])};
  const t=(s,x,y,sz=9,o={})=>{s=lim(s);const fn=o.b?b:f;let X=x*mm;const W=fn.widthOfTextAtSize(s,sz);if(o.a=='c')X-=W/2;if(o.a=='r')X-=W;pg.drawText(s,{x:X,y:(h-y)*mm,size:sz,font:fn,color:o.c||K});return W/mm};
@@ -238,8 +242,15 @@ async function gerar(tipo,lo,med,v,ck){
   const s=lim(lo.nome||'');if(!s)return;let ls=[s],z=H*.95;const larg=q=>Math.max(...q.map(l=>b.widthOfTextAtSize(l,z)));
   if(larg(ls)>W*mm){const p=s.split(' ');let best=null;for(let i=1;i<p.length;i++){const q=[p.slice(0,i).join(' '),p.slice(i).join(' ')];if(!best||larg(q)<larg(best))best=q}if(best)ls=best}
   while(larg(ls)>W*mm&&z>6)z-=.5;ls.forEach((l,i)=>t(l,x,y+H/2+(z/mm)*(.35+(i-(ls.length-1)/2)*1.2),z,{b:1,c:B}))};
- const linhas=(s,z,W)=>{let n=0;for(const p of s.split('\n')){let c='';n++;for(const q of p.split(' ')){const k=c?c+' '+q:q;if(c&&f.widthOfTextAtSize(k,z)>W){n++;c=q}else c=k}}return n};
- const fld=(n,val,x,y,W,H,o={})=>{let F=flds[n],first=!F,s=lim(val),z=o.s||10;
+ const rico=Object.values(v).some(x=>typeof x=='string'&&x.search(FMT)>=0),FT=rico?[f,b,await d.embedFont(StandardFonts.HelveticaOblique),await d.embedFont(StandardFonts.HelveticaBoldOblique)]:[f,b,f,b];
+ const fonte=q=>FT[q.b+2*q.i],largura=(l,z)=>trechos(l).o.reduce((a,q)=>a+fonte(q).widthOfTextAtSize(q.t,z),0);
+ // quebra o texto na largura W; cada linha sai com a formatação aberta e fechada nela mesma
+ const quebra=(s,z,W)=>{const r=[];for(const p of s.split('\n')){let c=null;for(const q of p.split(' ')){const k=c==null?q:c+' '+q;if(c!=null&&largura(k,z)>W){const e=trechos(c),m=(e.b?NEG:'')+(e.i?ITA:'');r.push(c+m);c=m+q}else c=k}r.push(c)}return r};
+ const linhas=(s,z,W)=>quebra(s,z,W).length;
+ const fld=(n,val,x,y,W,H,o={})=>{let F=flds[n],first=!F,s=lim(val),z=o.s||10;if(!o.m)s=semFmt(s);
+  // campo de PDF não aceita negrito parcial: com formatação, o texto vai impresso na página
+  if(s.search(FMT)>=0){const LW=W*mm-6,A=()=>f.heightAtSize(z)*1.2;while(quebra(s,z,LW).length*A()>H*mm-4&&z>8)z-=.5;const q=quebra(s,z,LW);if(q.length*A()>H*mm-4)avisos.add('O texto de "'+n+'" não cabe na folha. Divida em duas.');
+   q.forEach((l,i)=>{let X=x*mm+3;const Y=(h-y)*mm-3-f.heightAtSize(z,{descender:false})-i*A();for(const g of trechos(l).o){pg.drawText(g.t,{x:X,y:Y,size:z,font:fonte(g),color:K});X+=fonte(g).widthOfTextAtSize(g.t,z)}});return}
   if(first){F=flds[n]=form.createTextField(n);if(o.m)F.enableMultiline();else s=s.replace(/\n/g,' ');
    if(o.m){const cabe=()=>linhas(s,z,W*mm-6)*f.heightAtSize(z)*1.2<=H*mm-4;while(!cabe()&&z>8)z-=.5;if(!cabe())avisos.add('O texto de "'+n+'" não cabe na folha. Divida em duas.')}
    else{while(f.widthOfTextAtSize(s,z)>W*mm-4&&z>6)z-=.25;if(f.widthOfTextAtSize(s,z)>W*mm-4)avisos.add('"'+n+'" está longo demais para a linha.')}
@@ -292,7 +303,7 @@ async function gerar(tipo,lo,med,v,ck){
   // ajusta o espaçamento para a coluna mais longa terminar antes das observações
   const alt=gs=>gs.reduce((a,[,it])=>a+11.6+it.reduce((x,e)=>x+6.8+(e.length-1)*3.9,0),0),k=Math.min(1,147/Math.max(...IMG.map(alt)));
   IMG.forEach((gs,ci)=>{const x=15+ci*92.5;let y=64;gs.forEach(([g,it])=>{rc(x,y,87.5,5.8*k,{color:T});t(g,x+2,y+2.9*k+1.15,9,{b:1,c:B});y+=8.6*k;it.forEach(([e,...ds])=>{cx(e,ck.has(e),x+1,y);t(e,x+6.4,y+2.9,10);if(CONTR.has(e)){t('Contraste:',x+47,y+2.8,8,{c:G});CTS.forEach((c,i)=>{const X=x+62+i*12.5;cx(e+' - '+c,ck.has(e+' - '+c),X,y+.1,3.2);t(c.slice(0,3),X+4.3,y+2.85,9)})}ds.forEach((q,i)=>t(q,x+6.4,y+2.9+(4.1+i*3.9)*k,8.5,{c:G}));y+=(6.8+ds.length*3.9)*k});y+=3*k})});
-  const sc=[...CONTR].filter(e=>ck.has(e)&&!CTS.some(c=>ck.has(e+' - '+c)));if(sc.length&&!/contraste/i.test(v.outrosImg||''))avisos.add('Falta marcar com ou sem contraste: '+sc.join(', ')+'.');
+  const sc=[...CONTR].filter(e=>ck.has(e)&&!CTS.some(c=>ck.has(e+' - '+c)));if(sc.length&&!/contraste/i.test(semFmt(v.outrosImg)))avisos.add('Falta marcar com ou sem contraste: '+sc.join(', ')+'.');
   outros('Outros exames e observações',v.outrosImg,214,31,'Outros exames / segmento, lateralidade e observações');foot(266)}
  if(BIO[tipo]){const z=BIO[tipo];head(z.h||'SOLICITAÇÃO DE BIÓPSIA');pac(v['cid_'+tipo]);t(z.l||'Solicito:',15,62,9,{c:G});t(z.t,15,69,15,{b:1});t(z.d,15,75,10.5);let y=83;
   const bar=g=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};if(z.p.length){bar(z.s||'Procedimentos');t('Código TUSS',193,y+4.1,9,{b:1,c:B,a:'r'});y+=9}
@@ -300,11 +311,11 @@ async function gerar(tipo,lo,med,v,ck){
  if(tipo=='terapia'||tipo=='iltb'){const id=terId(tipo,v),z=TERS.find(x=>x.id==id),bar=(g,y)=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};
   if(v.comRel){head('RELATÓRIO MÉDICO');pac(v['tcid_'+id]);t(z.n,15,64,14,{b:1});bar('Relatório',70);fld('Relatório',v['trel_'+id],15,78,180,130,{m:1,s:11.5});if(z.tuss){bar('Códigos TUSS',212);fld('Códigos TUSS',v['ttuss_'+id],15,219,180,24,{m:1,s:10})}foot(266)}
   if(v.comRec){head('RECEITUÁRIO');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Prescrição',v['trec_'+id],15,51,180,199,{m:1,s:12});foot(266)}}
- if(tipo=='evolucao'){const z=10.5,W=180*mm-8,ls=[];for(const p of lim(v['ev_'+v.evt]).replace(/\s*# [^\n]* - R4 Reumatologia #\s*$/,'').split('\n')){let c='';for(const q of p.split(' ')){const k=c?c+' '+q:q;if(c&&f.widthOfTextAtSize(k,z)>W){ls.push(c);c=q}else c=k}ls.push(c)}
+ if(tipo=='evolucao'){const z=10.5,W=180*mm-8,ls=quebra(lim(v['ev_'+v.evt]).replace(/\s*[\uE001\uE002]*# [^\n]* - R4 Reumatologia #[\uE001\uE002]*\s*$/,''),z,W);
   const n=Math.floor((199*mm-8)/(f.heightAtSize(z)*1.2)),ps=[];for(let i=0;i<ls.length;i+=n)ps.push(ls.slice(i,i+n).join('\n'));
   ps.forEach((x,i)=>{head(v.evt=='exame'?'EXAME FÍSICO':v.evt=='primeira'?'PRIMEIRA CONSULTA':'EVOLUÇÃO',ps.length>1?'folha '+(i+1)+' de '+ps.length:'');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Texto - folha '+(i+1),x,15,51,180,199,{m:1,s:z});foot(266)})}
  if(tipo=='vacinas'){const bar=(g,y)=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};head('ENCAMINHAMENTO','Vacinação - CRIE');pac(v.vcid);fld('Encaminhamento',v.vtx,15,57,180,36,{m:1,s:11.5});bar('Imunizações solicitadas',97);let y=106;VAC.forEach(([k,n])=>{cx(n,vacOn(k,ck),16,y);t(n,21.4,y+2.9,10.5);y+=7});bar('Atenção e observações',y+3);fld('Atenção e observações',v.val,15,y+11,180,45,{m:1,s:11.5});if(!['*p20','*p13','*p23'].some(k=>vacOn(k,ck)))avisos.add('Nenhuma pneumocócica marcada: escolha 20, 13 ou 23-valente.');foot(266)}
- {const ks=tipo=='receitas'?['rxc','rxe']:tipo=='vacinas'?['vtx']:tipo=='terapia'||tipo=='iltb'?[v.comRel&&'trel_'+terId(tipo,v),v.comRec&&'trec_'+terId(tipo,v)]:BIO[tipo]?['ind_'+tipo]:[];if(ks.some(k=>k&&/(^|[^_])___(?!_)|feminino \/ masculino|masculino \/ feminino/.test(v[k]||'')))avisos.add('Ainda há lacunas ou opções a escolher no texto.')}
+ {const ks=tipo=='receitas'?['rxc','rxe']:tipo=='vacinas'?['vtx']:tipo=='terapia'||tipo=='iltb'?[v.comRel&&'trel_'+terId(tipo,v),v.comRec&&'trec_'+terId(tipo,v)]:BIO[tipo]?['ind_'+tipo]:[];if(ks.some(k=>k&&/(^|[^_])___(?!_)|feminino \/ masculino|masculino \/ feminino/.test(semFmt(v[k]))))avisos.add('Ainda há lacunas ou opções a escolher no texto.')}
  for(const F of Object.values(flds)){for(const k of F.acroField.getWidgets()){const mk=k.dict.lookup(PDFName.of('MK'));if(mk)mk.delete(PDFName.of('BG'))}
   F.updateAppearances(f,(a,k,fn)=>{const r=P.defaultTextFieldAppearanceProvider(a,k,fn),o=Array.isArray(r)?r:r.normal;return o.slice(o.findIndex(q=>q.name=='BMC'),o.findIndex(q=>q.name=='EMC')+1)})}
  return{bytes:await d.save(),avisos:[...avisos],nome:nomes[tipo]}}
@@ -327,7 +338,22 @@ function identidade(){const l=L_(),c=legivel(l.cor),q=a=>'rgb('+a.map(x=>Math.ro
  $('#marca').replaceChildren(l.logo?Object.assign(new Image(),{src:l.logo,alt:l.nome}):document.createTextNode(l.nome));
  $('#loc').innerHTML=S.locais.map((x,i)=>`<option value="${i}">${esc(x.nome||'Sem nome')}</option>`).join('');$('#loc').value=S.atual}
 const rxMonta=()=>{const m=RX[V.rx][1],ids=m.filter(i=>V.rxi[V.rx].includes(i));V.rxi[V.rx]=ids;V.rxc=rxTexto(ids,false);V.rxe=rxTexto(ids,true)};
-const inp=(k,lab,cl='',ex='')=>`<label class="${cl}"><span>${lab}</span><input data-v="${k}" value="${esc(V[k])}" autocomplete="off" ${ex}></label>`,area=(k,lab,r)=>`<label><span>${lab}</span><textarea data-v="${k}" rows="${r}" ${k=='prescricao'?'placeholder="1) Golimumabe 50 mg _____________ Uso contínuo&#10;Uso subcutâneo, 1 seringa/caneta aplicadora a cada 4 semanas."':''}>${esc(V[k])}</textarea></label>`;
+const inp=(k,lab,cl='',ex='')=>`<label class="${cl}"><span>${lab}</span><input data-v="${k}" value="${esc(V[k])}" autocomplete="off" ${ex}></label>`,PH={prescricao:'1) Golimumabe 50 mg _____________ Uso contínuo\nUso subcutâneo, 1 seringa/caneta aplicadora a cada 4 semanas.'};
+// campo de texto com negrito e itálico
+const paraHtml=s=>String(s??'').split('\n').map(l=>'<div>'+(trechos(l).o.map(q=>(q.b?'<b>':'')+(q.i?'<i>':'')+esc(q.t)+(q.i?'</i>':'')+(q.b?'</b>':'')).join('')||'<br>')+'</div>').join('');
+const area=(k,lab,r)=>`<div><div class="lb"><span id="lb_${k}">${lab}</span><span class="fb"><button type="button" data-f="bold" aria-label="Negrito" title="Negrito (Ctrl+B)" aria-pressed="false"><b>N</b></button><button type="button" data-f="italic" aria-label="Itálico" title="Itálico (Ctrl+I)" aria-pressed="false"><i>I</i></button></span></div><div class="ed${semFmt(V[k])?'':' vz'}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="lb_${k}" data-v="${k}" data-ph="${esc(PH[k]||'')}" style="height:${(r*1.5+1.4).toFixed(1)}em">${paraHtml(V[k])}</div></div>`;
+function ler(ed){const ls=[[]];let ini=false,quebrar=false;const nova=()=>{if(quebrar){ls.push([]);quebrar=false}ini=true},bloco=n=>n==ed||/^(DIV|P|LI|UL|OL|H\d)$/.test(n.nodeName);
+ const ultimo=n=>{while(n!=ed&&!bloco(n)){if(n.nextSibling)return false;n=n.parentNode}return true};
+ (function anda(n){for(const c of n.childNodes){if(c.nodeType==3){if(!c.data)continue;nova();const e=getComputedStyle(c.parentNode),b=+e.fontWeight>=600?1:0,i=e.fontStyle!='normal'?1:0;c.data.replace(/\u00a0/g,' ').split('\n').forEach((t,x)=>{if(x)ls.push([]);if(t)ls[ls.length-1].push({t,b,i})})}
+  else if(c.nodeName=='BR'){nova();if(!ultimo(c))ls.push([])}else if(bloco(c)){if(ini)quebrar=true;anda(c);if(ini)quebrar=true}else anda(c)}})(ed);
+ return ls.map(l=>{let b=0,i=0,o='';for(const q of [...l,{t:'',b:0,i:0}]){if(q.b!=b){o+=NEG;b=q.b}if(q.i!=i){o+=ITA;i=q.i}o+=q.t}return o}).join('\n')}
+let faixa=null;const editor=n=>(n?.nodeType==3?n.parentNode:n)?.closest?.('.ed');
+document.addEventListener('selectionchange',()=>{const s=getSelection(),e=s.rangeCount&&editor(s.anchorNode);if(e)faixa=s.getRangeAt(0).cloneRange();document.querySelectorAll('.fb button').forEach(b=>b.setAttribute('aria-pressed',!!e&&b.closest('.lb').nextElementSibling==e&&document.queryCommandState(b.dataset.f)))});
+const focar=e=>{e.focus();if(faixa&&editor(faixa.startContainer)==e){const s=getSelection();s.removeAllRanges();s.addRange(faixa)}};
+function formatar(b){const e=b.closest('.lb').nextElementSibling;if(document.activeElement!=e)focar(e);document.execCommand('styleWithCSS',false,false);document.execCommand(b.dataset.f)}
+$('#fm').addEventListener('mousedown',e=>{if(e.target.closest('[data-f]'))e.preventDefault()});
+$('#fm').addEventListener('beforeinput',e=>{if(!editor(e.target))return;if(/^format(?!Bold|Italic)/.test(e.inputType)||e.inputType=='insertFromDrop')e.preventDefault()});
+$('#fm').addEventListener('paste',e=>{if(!editor(e.target))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain').replace(/\r/g,''))});
 const chk=(k,on,txt)=>`<label class="ck"><input type="checkbox" data-k="${esc(k)}" ${on?'checked':''}>${txt}</label>`;
 function grupos(gs){return '<div class="gr">'+gs.map(([g,it],i)=>`<section><div class="h"><h2>${g}</h2><button class="lk" type="button" data-g="${i}" aria-label="Marcar ou desmarcar todos: ${g}">todos</button></div>${it.map(e=>{const a=[].concat(e);return chk(a[0],M.has(a[0]),`<span>${a[0]}${a[1]?`<small>${a.slice(1).join(' ')}</small>`:''}</span>`)+(CONTR.has(a[0])?`<div class="ct" role="group" aria-label="Contraste: ${a[0]}">${CTS.map(c=>chk(a[0]+' - '+c,M.has(a[0]+' - '+c),c)).join('')}</div>`:'')}).join('')}</section>`).join('')+'</div>'}
 const links=l=>'<div class="lk2">'+l.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer"><b>${n}</b><small>${d}</small></a>`).join('')+'</div>';
@@ -353,19 +379,19 @@ const MARQ='Marque pelo menos um item.',vazioTer=()=>(tipo=='terapia'||tipo=='il
 const fazer=()=>gerar(tipo,L_(),S.medico,V,M);
 const avisar=r=>{$('#av').textContent=r.avisos.join(' ')};
 function agendar(){clearTimeout(tm);if(tipo=='links'){vez++;return}tm=setTimeout(previa,600)}
-async function previa(){const n=++vez;if(vazioTer()){$('#av').textContent=MARQ;return}try{const r=await fazer();if(n!=vez)return;avisar(r);if(!grande.matches)return;const u=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'})),a=document.activeElement;const fr=$('#pv iframe');fr.contentWindow.location.replace(u+'#toolbar=0&navpanes=0&view=Fit');if(url)setTimeout(URL.revokeObjectURL,4000,url);url=u;fr.onload=()=>{if(document.activeElement==fr)a?.focus()}}catch(e){console.error(e);$('#av').textContent='Não consegui montar o PDF. Se você trocou o logotipo, tente outra imagem.'}}
+async function previa(){const n=++vez;if(vazioTer()){$('#av').textContent=MARQ;return}try{const r=await fazer();if(n!=vez)return;avisar(r);if(!grande.matches)return;const u=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'})),a=document.activeElement;const fr=$('#pv iframe');fr.contentWindow.location.replace(u+'#toolbar=0&navpanes=0&view=Fit');if(url)setTimeout(URL.revokeObjectURL,4000,url);url=u;fr.onload=()=>{if(document.activeElement==fr&&a)a.matches('.ed')?focar(a):a.focus()}}catch(e){console.error(e);$('#av').textContent='Não consegui montar o PDF. Se você trocou o logotipo, tente outra imagem.'}}
 $('#abrir').onclick=async()=>{if(vazioTer())return;const w=open('','_blank');try{const r=await fazer();avisar(r);const u=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));if(w)w.location=u;else $('#av').textContent='O navegador bloqueou a nova aba. Use Baixar PDF.'}catch(e){w?.close();$('#av').textContent='Não consegui montar o PDF.'}};
 $('#baixar').onclick=async()=>{if(vazioTer())return;try{const r=await fazer();avisar(r);baixa(new Blob([r.bytes],{type:'application/pdf'}),(r.nome+' - '+L_().nome).replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf')}catch{$('#av').textContent='Não consegui montar o PDF.'}};
 function baixa(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 $('#novo').onclick=()=>{zerar();tela();$('[data-v=paciente]').focus()};
 $('#nav').onclick=e=>{const t=e.target.dataset.t;if(t){tipo=t;tela()}};
 $('#loc').onchange=e=>{S.atual=+e.target.value;salvar();identidade();agendar()};
-$('#fm').oninput=e=>{const t=e.target;if(t.dataset.v){V[t.dataset.v]=t.value;if(t.dataset.v.startsWith('ev_'))V.evEd=true}else if(t.id=='evt'){V.evt=t.value;tela();$('#evt').focus();return}else if(t.id=='vs')V.verso=t.checked;else if(t.dataset.b)V[t.dataset.b]=t.checked;else if(t.id=='rxm'){V.rx=t.value;if(V.rxi[V.rx])rxMonta();tela();$('#rxm').focus();return}else if(t.dataset.x){const a=V.rxi[V.rx],x=t.dataset.x;V.rxi[V.rx]=t.checked?[...a,x]:a.filter(i=>i!=x);rxMonta();tela();$(`[data-x=${x}]`).focus();return}else if(t.id=='ter'){V.ter=t.value;tela();$('#ter').focus();return}else if(t.dataset.k){const k=t.dataset.k,on=k[0]=='-'?!t.checked:t.checked;M[on?'add':'delete'](k);contraste(k,on)}agendar()};
+$('#fm').oninput=e=>{const t=e.target;if(t.dataset.v){V[t.dataset.v]=t.matches('.ed')?ler(t):t.value;if(t.matches('.ed'))t.classList.toggle('vz',!semFmt(V[t.dataset.v]));if(t.dataset.v.startsWith('ev_'))V.evEd=true}else if(t.id=='evt'){V.evt=t.value;tela();$('#evt').focus();return}else if(t.id=='vs')V.verso=t.checked;else if(t.dataset.b)V[t.dataset.b]=t.checked;else if(t.id=='rxm'){V.rx=t.value;if(V.rxi[V.rx])rxMonta();tela();$('#rxm').focus();return}else if(t.dataset.x){const a=V.rxi[V.rx],x=t.dataset.x;V.rxi[V.rx]=t.checked?[...a,x]:a.filter(i=>i!=x);rxMonta();tela();$(`[data-x=${x}]`).focus();return}else if(t.id=='ter'){V.ter=t.value;tela();$('#ter').focus();return}else if(t.dataset.k){const k=t.dataset.k,on=k[0]=='-'?!t.checked:t.checked;M[on?'add':'delete'](k);contraste(k,on)}agendar()};
 // com e sem contraste se excluem; marcar um deles marca o exame, e desmarcar o exame limpa os dois
 function contraste(k,on){const [e,c]=k.split(' - ');if(!CONTR.has(e))return;if(c&&on){M.add(e);CTS.forEach(x=>x!=c&&M.delete(e+' - '+x))}else if(!c&&!on)CTS.forEach(x=>M.delete(e+' - '+x));pintaK()}
 function pintaK(){$('#fm').querySelectorAll('[data-k]').forEach(i=>{if(i.dataset.k[0]!='-')i.checked=M.has(i.dataset.k)})}
 addEventListener('beforeunload',e=>{if(V.evEd)e.preventDefault()});
-$('#fm').onclick=async e=>{if(e.target.id=='rxs'){S.rx[V.rx]=[...V.rxi[V.rx]];salvar();const b=$('#rxs');b.textContent=salvo?'Salvo neste aparelho':'O navegador não deixou salvar';setTimeout(()=>{b.textContent='Salvar esta seleção como meu padrão'},2000);return}if(e.target.id=='rest'){V['ev_'+V.evt]=EVO[V.evt][1];tela();return}if(e.target.id=='cop'){const x=$('#fm textarea');let ok=true;try{await navigator.clipboard.writeText(x.value)}catch{x.select();ok=document.execCommand('copy')}const b=$('#cop');b.textContent=ok?'Copiado':'Não copiou: use Ctrl+C';setTimeout(()=>b.textContent='Copiar texto',2000);return}const g=e.target.dataset.g;if(g==null)return;const it=GA[g][1].map(x=>[].concat(x)[0]),all=it.every(x=>M.has(x));it.forEach(x=>M[all?'delete':'add'](x));if(all)it.forEach(x=>CTS.forEach(c=>M.delete(x+' - '+c)));pintaK();agendar()};
+$('#fm').onclick=async e=>{const fb=e.target.closest('[data-f]');if(fb){formatar(fb);return}if(e.target.id=='rxs'){S.rx[V.rx]=[...V.rxi[V.rx]];salvar();const b=$('#rxs');b.textContent=salvo?'Salvo neste aparelho':'O navegador não deixou salvar';setTimeout(()=>{b.textContent='Salvar esta seleção como meu padrão'},2000);return}if(e.target.id=='rest'){V['ev_'+V.evt]=EVO[V.evt][1];tela();return}if(e.target.id=='cop'){const x=$('#fm .ed'),s=V['ev_'+V.evt],tx=semFmt(s);let ok=true;try{if(tx!=s&&window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([tx],{type:'text/plain'}),'text/html':new Blob([paraHtml(s)],{type:'text/html'})})]);else await navigator.clipboard.writeText(tx)}catch{getSelection().selectAllChildren(x);ok=document.execCommand('copy')}const b=$('#cop');b.textContent=ok?'Copiado':'Não copiou: use Ctrl+C';setTimeout(()=>b.textContent='Copiar texto',2000);return}const g=e.target.dataset.g;if(g==null)return;const it=GA[g][1].map(x=>[].concat(x)[0]),all=it.every(x=>M.has(x));it.forEach(x=>M[all?'delete':'add'](x));if(all)it.forEach(x=>CTS.forEach(c=>M.delete(x+' - '+c)));pintaK();agendar()};
 // cópia dos locais criptografada com senha (PBKDF2 + AES-GCM)
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),IT=3000000;
 // senha sorteada: aceita com ou sem hífen, maiúscula ou minúscula
