@@ -883,7 +883,7 @@ function tecPre(raw){if(!/tecnolab/i.test(raw.join(' ')))return raw;raw=tecRed(r
     if(c){out.push('Coletado em: '+c[1]+(c[2]?' '+c[2]:'')+' Liberado');continue}
     if(/^\s*(Liberado\s*\(|Libera[çc][ãa]o\s*:|Autenticidade|ATEN[ÇC][ÃA]O\s*:|An[áa]lise realizada|CNES\b|ISI\s*:|N\.?\s*Registro|D?t\.?\s*Cadastro|Emiss[ãa]o)/i.test(l)||/\bM[ée]dico\s*:|\bPedido\s*:/i.test(l)){out.push(/tecnolab/i.test(l)?'Tecnolab':'');continue}
     if(/^\s*TEMPO DE (ATIVIDADE DE PROTROMBINA|TROMBOPLASTINA PARCIAL ATIVADA)\s*\([A-Z]+\)\s*$/i.test(l)){out.push('');continue}
-    l=l.replace(/^(\s*)DOSAGEM\s+D[EAO]\s+/i,'$1').replace(/^(\s*)L[AÁ]TEX\s*\(?\s*FATOR\s+REUMAT[OÓ]IDE\s*\)?/i,'$1FATOR REUMATOIDE').replace(/^(\s*)([A-Z0-9][A-Z0-9 \/-]{0,20}?)\s*,\s*ANTICORPOS?\s+ANTI\b-?/i,'$1ANTI-$2').replace(/^(\s*)COMPLEMENTO\s*[-–:]?\s*\(?\s*(C[34])\b\)?/i,'$1COMPLEMENTO $2')
+    l=l.replace(/^(\s*)DOSAGEM\s+D[EAO]\s+/i,'$1').replace(/^(\s*)L[AÁ]TEX\s*\(?\s*FATOR\s+REUMAT[OÓ]IDE\s*\)?/i,'$1FATOR REUMATOIDE').replace(/^(\s*)([A-Z0-9][A-Z0-9 \/-]{0,20}?)\s*,\s*ANTICORPOS?\s+ANTI\b-?/i,'$1ANTI-$2').replace(/^(\s*)COLESTEROL\s*[-–:(,]+\s*(?=(?:N[ÃA]O[\s-]*)?(?:HDL|LDL|VLDL)\b)/i,'$1COLESTEROL ').replace(/^(\s*)COMPLEMENTO\s*[-–:]?\s*\(?\s*(C[34])\b\)?/i,'$1COMPLEMENTO $2')
      .replace(/PROTE[IÍ]NA\s*["“”'´`]+\s*C\s*["“”'´`]+\s*REATIVA/i,'PROTEINA C REATIVA')
      .replace(/^(\s*)Tempo\s+(?:de\s+)?Protrombina/i,'$1Tempo de Protrombina').replace(/^(\s*)I\.\s?N\.\s?R\b\.?/i,'$1INR ')
      .replace(/^(\s*)Tempo\s+Trombop\w*\.?\s*Parcial\s+Ativad[ao]/i,'$1TTPA').replace(/^(\s*)Contagem\s+de\s+plaquetas/i,'$1Plaquetas')
@@ -891,7 +891,20 @@ function tecPre(raw){if(!/tecnolab/i.test(raw.join(' ')))return raw;raw=tecRed(r
      .replace(/(?<![\d.,\/])(\d{1,3})(\d{3})(?=\s*(?:a\s+\d+\s*)?\/?\s*mm[3³])/gi,'$1.$2');
     out.push(l)}
   for(let i=0;i<out.length;i++)if(/^\s*Valor(es)?\s+de\s+refer[êe]ncia\s*:?\s*$/i.test(out[i])){let j=i+1;while(j<out.length&&!out[j].trim())j++;if(j<out.length&&/^\s*RESULTADO\s*:/i.test(out[j]))out[i]=''}
-  return out}
+  return tecOrd(out)}
+/* Tecnolab: um bloco por exame (termina em "Coletado em"); descarta as NOTAS e põe título → resultado → referência, qualquer que seja a ordem de cópia */
+function tecOrd(L){const segs=[];let cur=[];for(const l of L){cur.push(l);if(/^Coletado em:/.test(l)){segs.push(cur);cur=[]}}if(cur.length)segs.push(cur);
+  return segs.flatMap(sg=>{const o=[];let nt=false;
+    for(const l of sg){if(/^\s*(NOTAS?\s*\d*\s*:|Fonte\s*:)/i.test(l)){nt=true;continue}
+      if(nt&&(/^(Coletado em:|Tecnolab$)/.test(l)||/^\s*(RESULTADO|Material|M[ée]todo)\b[.\s]*:/i.test(l)||(/^[^a-zà-ÿ:]{3,}$/.test(l)&&GEN.some(e=>e.re.test(norm(l))))))nt=false;
+      if(!nt)o.push(l)}
+    const ri=o.map((l,i)=>/^\s*RESULTADO\s*:/i.test(l)?i:-1).filter(i=>i>=0);if(ri.length!==1)return o;
+    const ti=o.findIndex(l=>/^[^a-zà-ÿ:]{2,}/.test(l)&&!/^\s*(RESULTADO|INFERIOR|SUPERIOR|VALOR)/i.test(l)&&GEN.some(e=>e.re.test(norm(l))));if(ti<0)return o;
+    const r=ri[0];const use=new Set([ti,r]);let rl=o[r].replace(/\s+Valor(es)?\s+de\s+refer.*$/i,'');
+    let tl=o[ti].replace(/\s+Valor(es)?\s+de\s+refer.*$/i,'');
+    if(/^\s*RESULTADO\s*:\s*$/i.test(rl)){const n=o.findIndex((l,i)=>i>r&&l.trim());if(n>0&&n!==ti&&/^\s*([<>]?\s*\d[\d.,]*\s*(%|[A-Za-zµ][\wµ\/³²]*)?|(N[ÃA]O )?REAGENTE.*|POSITIVO.*|NEGATIVO.*)\s*$/i.test(o[n])){rl=rl.trim()+' '+o[n].trim();use.add(n)}else return o}
+    const rest=o.filter((l,i)=>!use.has(i)&&l.trim());const isR=l=>!/^(Coletado em:|Tecnolab$)|^\s*(Material|M[ée]todo|OBS)/i.test(l)&&/\b(inferior|superior|menor|maior|abaixo|acima|at[ée])\b|\d\s*a\s*[<>]?\d|n[ãa]o reagente/i.test(l);
+    return [tl,rl].concat(rest.filter(isR),rest.filter(l=>!isR(l)))})}
 function parse(text,opt){
   let raw=tecPre(hapPre(glueSplit(glueRD(text)||text.split(/\r?\n/))));if(/rdsl\.com\.br|Hash laudo:/i.test(text))raw=rdslPre(raw);const L=raw.map(norm);
   const PFPS=pfAll(raw),PFP=PFPS.length?PFPS:null;const ECO=echoParse(raw);if(ECO)for(const i of ECO.lines)L[i]='';const LIQ=liqParse(raw);const DMO=dmoParse(raw,opt);const CAT=(()=>{const nz=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();const TI=/CATETERISMO (CARDIACO DIREITO|DE CAMARAS (CARDIACAS )?DIREITAS|DIREITO)|CATETERISMO CARDIACO D\b/;
