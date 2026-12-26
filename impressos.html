@@ -196,8 +196,8 @@ const LAB=[[[
  ['Fígado e proteínas',['TGO (AST)','TGP (ALT)','Gama-GT','Fosfatase alcalina','Bilirrubina total e frações','Proteínas totais e frações']],
  ['Glicemia e lípides',['Glicemia de jejum','Hemoglobina glicada (HbA1c)','Colesterol total','HDL-colesterol','LDL-colesterol','Triglicerídeos','Lipoproteína (a)']],
  ['Sorologias',['HBsAg','Anti-HBs','Anti-HBc total','Anti-HCV','Anti-HIV 1/2','Sífilis','Anti-HAV IgM','Anti-HAV IgG']],
-  ['Fezes',['Parasitológico de fezes','Sangue oculto nas fezes']]],[
- ['Investigação de anemia',['Reticulócitos','Ferro sérico','Cap. total de ligação ao ferro','Índice de sat. de transferrina','Ferritina','Vitamina B12','Ácido fólico','Haptoglobina','Coombs direto','Eritropoetina']],
+  ['Fezes',['Parasitológico de fezes','Sangue oculto nas fezes','C. difficile - antígeno GDH','C. difficile - toxinas A e B']]],[
+ ['Investigação de anemia',['Reticulócitos','Ferro sérico','Cap. total de ligação ao ferro','Índice de sat. de transferrina','Ferritina','Vitamina B12','Ácido fólico','Haptoglobina','Coombs direto','Eluato (se Coombs positivo)','Eritropoetina']],
  ['Coagulação',['Coagulograma','TP (tempo de protrombina)','TTPa','Fibrinogênio','D-dímero']],
   ['Tireoide',['TSH','T4 livre','T3','Anti-TPO','TRAb']]]],
 [[
@@ -210,13 +210,14 @@ const LAB=[[[
  ['Vasculites',['ANCA','Anti-PR3','Anti-MPO','Crioglobulinas']],
   ['Marcadores cardíacos',['Troponina','BNP ou NT-proBNP']],
   ['Metabolismo do cobre',['Ceruloplasmina','Cobre urinário 24h']]],[
-['Hormônios',['Cortisol','ACTH','FSH','LH','Estradiol','Testosterona total','Testosterona livre','Prolactina','IGF-1','17-OH-progesterona','Desidroepiandrosterona (DHEA)','Sulfato de DHEA (S-DHEA)','Aldosterona','Atividade de renina plasmática']],
+['Hormônios',['Cortisol','ACTH','FSH','LH','Estradiol','Testosterona total','Testosterona livre','Prolactina','Beta-hCG','IGF-1','17-OH-progesterona','Desidroepiandrosterona (DHEA)','Sulfato de DHEA (S-DHEA)','Aldosterona','Atividade de renina plasmática']],
   ['Imunoglobulinas e proteínas',['Eletroforese de prot. séricas','Imunofixação de prot. séricas','Eletroforese prot. urinárias 24h','Imunofixação prot. urinárias 24h','Cadeias leves livres','IgG total','IgG4','IgM total','IgA total']]]],
 [[
  ['Sorologias - outros vírus',['EBV - IgM e IgG','CMV - IgM e IgG','Parvovírus B19 - IgM e IgG','Dengue - IgM e IgG','Chikungunya - IgM e IgG','Zika - IgM e IgG']],
  ['Imunossupressores',['Tacrolimo - nível sérico','Ciclosporina - nível sérico']]],[
  ['Urina - amostra isolada',['Sódio urinário','Potássio urinário','Cloro urinário','Fósforo urinário','Ureia urinária','Osmolalidade urinária']]],[
- ['Urina de 24 horas',['Proteinúria 24h','Creatinina urinária 24h','Cálcio urinário 24h','Oxalato urinário 24h','Citrato urinário 24h','Ácido úrico urinário 24h','Fósforo urinário 24h']]]]];
+ ['Urina de 24 horas',['Proteinúria 24h','Creatinina urinária 24h','Cálcio urinário 24h','Oxalato urinário 24h','Citrato urinário 24h','Ácido úrico urinário 24h','Fósforo urinário 24h']],
+ ['Próstata',['PSA total e frações']]]]];
 // exames em que o pedido precisa dizer se é com ou sem contraste
 const CONTR=new Set(['TC de pescoço','TC de tórax','TC de abdome','TC de pelve','TC de sacroilíacas','RM de crânio','RM de ATM','RM de coluna cervical','RM de coluna torácica','RM de coluna lombar','RM de ombro','RM de cotovelo','RM de mão e punho','RM de quadril','RM de coxa','RM de joelho','Angio-RM arterial de crânio','Angio-RM venosa de crânio','Angio-RM de pescoço','Angio-RM de tórax','Angio-RM de abdome','Angio-RM de pelve']),CTS=['sem contraste','com contraste'];
 // ressonâncias e ultrassons pedidos por lado
