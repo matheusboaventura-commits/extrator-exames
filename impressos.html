@@ -12,7 +12,7 @@ header{background:#fff;border-top:6px solid var(--c);border-bottom:1px solid var
 header label{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--mut);min-width:0}
 input,textarea,select{width:100%;border:1px solid #98a3b1;border-radius:6px;padding:9px 10px;background:#fff}select{padding-right:6px}
 .ed{border:1px solid #98a3b1;border-radius:6px;padding:9px 10px;background:#fff;min-height:72px;line-height:1.5;overflow:auto;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;position:relative}.ed.vz::before{content:attr(data-ph);position:absolute;color:#6b7280;pointer-events:none;padding-right:10px}
-.lb{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:4px;font-size:14px;color:var(--mut)}.fb{display:flex;gap:4px;flex:none}.fb button{min-height:34px;width:38px;padding:2px;font-size:16px;color:#1f2937}.fb i{font-family:Georgia,serif}.fb [aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.lb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-bottom:4px;font-size:14px;color:var(--mut)}.fb{display:flex;gap:4px;flex:none;margin-left:auto}.fb svg{display:block;margin:auto}.fb button{min-height:34px;width:38px;padding:2px;font-size:16px;color:#1f2937}.fb i{font-family:Georgia,serif}.fb [aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
 :focus-visible{outline:3px solid var(--c);outline-offset:2px}
 button{border:1px solid #98a3b1;background:#fff;border-radius:6px;padding:9px 14px;cursor:pointer;min-height:42px}button:hover{background:var(--t)}
 .pri{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}.pri:hover{background:var(--c);filter:brightness(1.12)}
@@ -261,21 +261,23 @@ const BIO={
 const TROCAS={'≥':'>=','≤':'<=','→':'->','←':'<-','↑':'aum.','↓':'dim.','−':'-','‑':'-','\u2009':' ','\u202f':' ','\t':'    ','α':'alfa','β':'beta','γ':'gama','μ':'µ','☐':'[ ]','✓':'x'};
 
 // negrito e itálico viajam no texto como dois sinais invisíveis (liga/desliga), sempre fechados na própria linha
-const NEG='\uE001',ITA='\uE002',FMT=/[\uE001\uE002]/g,semFmt=s=>String(s??'').replace(FMT,'');
-const trechos=l=>{const o=[];let b=0,i=0,c='';const fim=()=>{if(c)o.push({t:c,b,i});c=''};for(const q of l){if(q==NEG){fim();b^=1}else if(q==ITA){fim();i^=1}else c+=q}fim();return{o,b,i}};
+const NEG='\uE001',ITA='\uE002',FMT=/[\uE001-\uE006]/g,
+ // alinhamento: um sinal no começo da linha (sem sinal = esquerda). CHEIA é a linha já quebrada de um parágrafo justificado
+ CENTRO='\uE003',DIREITA='\uE004',JUST='\uE005',CHEIA='\uE006',alin=l=>/^[\uE003-\uE006]/.test(l)?l[0]:'',semFmt=s=>String(s??'').replace(FMT,'');
+const trechos=l=>{const o=[];let b=0,i=0,c='';const fim=()=>{if(c)o.push({t:c,b,i});c=''};for(const q of l){if(q==NEG){fim();b^=1}else if(q==ITA){fim();i^=1}else if(q<CENTRO||q>CHEIA)c+=q}fim();return{o,b,i}};
 // receita: medicamento e dose em negrito, uso em itálico. Linha que já tem formatação própria não é alterada
-const fmtRec=s=>{let uso=false;const N=x=>NEG+x+NEG,I=x=>ITA+x+ITA;return String(s??'').split('\n').map(l=>{if(!semFmt(l).trim()){uso=false;return l}if(l.search(FMT)>=0){uso=l.startsWith(NEG);return l}let m;
+const fmtRec=s=>{let uso=false;const N=x=>NEG+x+NEG,I=x=>ITA+x+ITA;return String(s??'').split('\n').map(l0=>{const al=alin(l0),l=l0.slice(al.length);return al+(()=>{if(!semFmt(l).trim()){uso=false;return l}if(l.search(FMT)>=0){uso=l.startsWith(NEG);return l}let m;
  if(m=l.match(/^(\s*)(\S.*?)(\s*(?:_{5,}|-{4,}|\.{4,}).*)$/)){uso=true;return m[1]+N(m[2])+m[3]}
  if(!/^\s*uso\s/i.test(l)&&(m=l.match(/^(.+?)(,\s*)(uso\s.+)$/i)))return N(m[1])+m[2]+I(m[3]);
  if(/^\s*\d+[).]\s/.test(l)){if(/:\s*$/.test(l)){uso=false;return l}uso=true;return N(l)}
- if(/^\s*uso\s/i.test(l))uso=true;return uso?I(l):l}).join('\n')};
+ if(/^\s*uso\s/i.test(l))uso=true;return uso?I(l):l})()}).join('\n')};
 // tipo; lo = local; med = médico; v = valores; ck = Set de itens marcados. Devolve {bytes, avisos}
 async function gerar(tipo,lo,med,v,ck){
  v={...v,prescricao:fmtRec(v.prescricao)};const avisos=new Set(),d=await PDFDocument.create(),_=0;const w=210,h=297;
  const f=await d.embedFont(StandardFonts.Helvetica),b=await d.embedFont(StandardFonts.HelveticaBold),set=new Set(f.getCharacterSet());
  const cc=legivel(lo.cor),B=rgb(...cc),T=rgb(...cc.map(x=>x+(1-x)*.92)),logo=lo.logo?await d.embedPng(lo.logo):null;
  d.setLanguage('pt-BR');d.setCreator('Impressos');d.setProducer('Impressos');
- const lim=s=>{let o='';for(const c of String(s||'').normalize('NFC').replace(/\r/g,'')){if(c=='\n'||c==NEG||c==ITA||set.has(c.codePointAt(0)))o+=c;else if(TROCAS[c]!=null)o+=TROCAS[c];else avisos.add('O PDF não aceita o símbolo "'+c+'", que foi retirado.')}return o};
+ const lim=s=>{let o='';for(const c of String(s||'').normalize('NFC').replace(/\r/g,'')){if(c=='\n'||c>=NEG&&c<=CHEIA||set.has(c.codePointAt(0)))o+=c;else if(TROCAS[c]!=null)o+=TROCAS[c];else avisos.add('O PDF não aceita o símbolo "'+c+'", que foi retirado.')}return o};
  const form=d.getForm(),flds={};let pg;
  const page=()=>{pg=d.addPage([w*mm,h*mm])};
  const t=(s,x,y,sz=9,o={})=>{s=lim(s);const fn=o.b?b:f;let X=x*mm;const W=fn.widthOfTextAtSize(s,sz);if(o.a=='c')X-=W/2;if(o.a=='r')X-=W;pg.drawText(s,{x:X,y:(h-y)*mm,size:sz,font:fn,color:o.c||K});return W/mm};
@@ -289,12 +291,14 @@ async function gerar(tipo,lo,med,v,ck){
  const rico=Object.values(v).some(x=>typeof x=='string'&&x.search(FMT)>=0),FT=rico?[f,b,await d.embedFont(StandardFonts.HelveticaOblique),await d.embedFont(StandardFonts.HelveticaBoldOblique)]:[f,b,f,b];
  const fonte=q=>FT[q.b+2*q.i],largura=(l,z)=>trechos(l).o.reduce((a,q)=>a+fonte(q).widthOfTextAtSize(q.t,z),0);
  // quebra o texto na largura W; cada linha sai com a formatação aberta e fechada nela mesma
- const quebra=(s,z,W)=>{const r=[];for(const p of s.split('\n')){let c=null;for(const q of p.split(' ')){const k=c==null?q:c+' '+q;if(c!=null&&largura(k,z)>W){const e=trechos(c),m=(e.b?NEG:'')+(e.i?ITA:'');r.push(c+m);c=m+q}else c=k}r.push(c)}return r};
+ const quebra=(s,z,W)=>{const r=[];for(const p0 of s.split('\n')){const al=alin(p0),p=p0.slice(al.length),meio=al==JUST?CHEIA:al,ult=al==JUST?'':al;let c=null;for(const q of p.split(' ')){const k=c==null?q:c+' '+q;if(c!=null&&largura(k,z)>W){const e=trechos(c),m=(e.b?NEG:'')+(e.i?ITA:'');r.push(meio+c+m);c=m+q}else c=k}r.push(ult+c)}return r};
  const linhas=(s,z,W)=>quebra(s,z,W).length;
  const fld=(n,val,x,y,W,H,o={})=>{let F=flds[n],first=!F,s=lim(val),z=o.s||10;if(!o.m)s=semFmt(s);
   // campo de PDF não aceita negrito parcial: com formatação, o texto vai impresso na página
   if(s.search(FMT)>=0){const LW=W*mm-6,A=()=>f.heightAtSize(z)*1.2;while(quebra(s,z,LW).length*A()>H*mm-4&&z>8)z-=.5;const q=quebra(s,z,LW);if(q.length*A()>H*mm-4)avisos.add('O texto de "'+n+'" não cabe na folha. Divida em duas.');
-   q.forEach((l,i)=>{let X=x*mm+3;const Y=(h-y)*mm-3-f.heightAtSize(z,{descender:false})-i*A();for(const g of trechos(l).o){pg.drawText(g.t,{x:X,y:Y,size:z,font:fonte(g),color:K});X+=fonte(g).widthOfTextAtSize(g.t,z)}});return}
+   q.forEach((l,i)=>{const al=alin(l),gs=trechos(l).o,sobra=Math.max(0,LW-largura(l,z)),Y=(h-y)*mm-3-f.heightAtSize(z,{descender:false})-i*A();let X=x*mm+3+(al==CENTRO?sobra/2:al==DIREITA?sobra:0);
+    const vaos=gs.reduce((a,g)=>a+g.t.split(' ').length-1,0),ex=al==CHEIA&&vaos?sobra/vaos:0;
+    for(const g of gs){const F=fonte(g),desenha=t=>{if(t)pg.drawText(t,{x:X,y:Y,size:z,font:F,color:K});X+=F.widthOfTextAtSize(t,z)};if(!ex)desenha(g.t);else g.t.split(' ').forEach((p,j)=>{if(j)X+=F.widthOfTextAtSize(' ',z)+ex;desenha(p)})}});return}
   if(first){F=flds[n]=form.createTextField(n);if(o.m)F.enableMultiline();else s=s.replace(/\n/g,' ');
    if(o.m){const cabe=()=>linhas(s,z,W*mm-6)*f.heightAtSize(z)*1.2<=H*mm-4;while(!cabe()&&z>8)z-=.5;if(!cabe())avisos.add('O texto de "'+n+'" não cabe na folha. Divida em duas.')}
    else{while(f.widthOfTextAtSize(s,z)>W*mm-4&&z>6)z-=.25;if(f.widthOfTextAtSize(s,z)>W*mm-4)avisos.add('"'+n+'" está longo demais para a linha.')}
@@ -371,7 +375,7 @@ async function gerar(tipo,lo,med,v,ck){
  if(tipo=='terapia'||tipo=='iltb'){const id=terId(tipo,v),z=TERS.find(x=>x.id==id),bar=(g,y)=>{rc(15,y,180,5.8,{color:T});t(g,17,y+4.1,9,{b:1,c:B})};
   if(v.comRel){head('RELATÓRIO MÉDICO');pac(v['tcid_'+id]);t(z.n,15,64,14,{b:1});bar('Relatório',70);fld('Relatório',v['trel_'+id],15,78,180,130,{m:1,s:11.5});if(z.tuss){bar('Códigos TUSS',212);fld('Códigos TUSS',v['ttuss_'+id],15,219,180,24,{m:1,s:10})}foot(266)}
   if(v.comRec){head('RECEITUÁRIO');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Prescrição',v['trec_'+id],15,51,180,199,{m:1,s:12});foot(266)}}
- if(tipo=='evolucao'){const z=10.5,W=180*mm-8,ls=quebra(lim(v['ev_'+v.evt]).replace(/\s*[\uE001\uE002]*# [^\n]* - R4 Reumatologia #[\uE001\uE002]*\s*$/,''),z,W);
+ if(tipo=='evolucao'){const z=10.5,W=180*mm-8,ls=quebra(lim(v['ev_'+v.evt]).replace(/\s*[\uE001-\uE006]*# [^\n]* - R4 Reumatologia #[\uE001-\uE006]*\s*$/,''),z,W);
   const n=Math.floor((199*mm-8)/(f.heightAtSize(z)*1.2)),ps=[];for(let i=0;i<ls.length;i+=n)ps.push(ls.slice(i,i+n).join('\n'));
   ps.forEach((x,i)=>{head(v.evt=='exame'?'EXAME FÍSICO':v.evt=='primeira'?'PRIMEIRA CONSULTA':'EVOLUÇÃO',ps.length>1?'folha '+(i+1)+' de '+ps.length:'');lf('Paciente:','Paciente',v.paciente,15,44,195,{s:11});fld('Texto - folha '+(i+1),x,15,51,180,199,{m:1,s:z});foot(266)})}
  if(SEGI[tipo]){const bar=(s,x,y,W)=>{rc(x,y,W,5.8,{color:T});t(s,x+2,y+4.1,9,{b:1,c:B})};head('SOLICITAÇÃO DE EXAME');pac(v['cid_'+tipo]);t('Solicito:',15,62,9,{c:G});let y;
@@ -416,19 +420,21 @@ function identidade(){const l=L_(),c=legivel(l.cor),q=a=>'rgb('+a.map(x=>Math.ro
 const rxMonta=()=>{const m=RX[V.rx][1],ids=m.filter(i=>V.rxi[V.rx].includes(i));V.rxi[V.rx]=ids;V.rxc=fmtRec(rxTexto(ids,false));V.rxe=fmtRec(rxTexto(ids,true))};
 const inp=(k,lab,cl='',ex='')=>`<label class="${cl}"><span>${lab}</span><input data-v="${k}" value="${esc(V[k])}" autocomplete="off" ${ex}></label>`,PH={prescricao:'1) Golimumabe 50 mg _____________ Uso contínuo\nUso subcutâneo, 1 seringa/caneta aplicadora a cada 4 semanas.'};
 // campo de texto com negrito e itálico
-const paraHtml=s=>String(s??'').split('\n').map(l=>'<div>'+(trechos(l).o.map(q=>(q.b?'<b>':'')+(q.i?'<i>':'')+esc(q.t)+(q.i?'</i>':'')+(q.b?'</b>':'')).join('')||'<br>')+'</div>').join('');
-const area=(k,lab,r)=>`<div><div class="lb"><span id="lb_${k}">${lab}</span><span class="fb"><button type="button" data-f="bold" aria-label="Negrito" title="Negrito (Ctrl+B)" aria-pressed="false"><b>N</b></button><button type="button" data-f="italic" aria-label="Itálico" title="Itálico (Ctrl+I)" aria-pressed="false"><i>I</i></button></span></div><div class="ed${semFmt(V[k])?'':' vz'}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="lb_${k}" data-v="${k}" data-ph="${esc(PH[k]||'')}" style="height:${(r*1.5+1.4).toFixed(1)}em">${paraHtml(V[k])}</div></div>`;
-function ler(ed){const ls=[[]];let ini=false,quebrar=false;const nova=()=>{if(quebrar){ls.push([]);quebrar=false}ini=true},bloco=n=>n==ed||/^(DIV|P|LI|UL|OL|H\d)$/.test(n.nodeName);
+const ALINHA={[CENTRO]:'center',[DIREITA]:'right',[JUST]:'justify'},linhasSvg=a=>`<svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${a.map((x,i)=>`M${x[0]} ${2+i*4}H${x[1]}`).join('')}"/></svg>`;
+const FERR=[['bold','Negrito (Ctrl+B)','<b>N</b>'],['italic','Itálico (Ctrl+I)','<i>I</i>'],['justifyLeft','Alinhar à esquerda',linhasSvg([[1,17],[1,11],[1,17],[1,11]])],['justifyCenter','Centralizar',linhasSvg([[1,17],[4,14],[1,17],[4,14]])],['justifyRight','Alinhar à direita',linhasSvg([[1,17],[7,17],[1,17],[7,17]])],['justifyFull','Justificar',linhasSvg([[1,17],[1,17],[1,17],[1,17]])]];
+const paraHtml=s=>String(s??'').split('\n').map(l=>'<div'+(ALINHA[alin(l)]?` style="text-align:${ALINHA[alin(l)]}"`:'')+'>'+(trechos(l).o.map(q=>(q.b?'<b>':'')+(q.i?'<i>':'')+esc(q.t)+(q.i?'</i>':'')+(q.b?'</b>':'')).join('')||'<br>')+'</div>').join('');
+const area=(k,lab,r)=>`<div><div class="lb"><span id="lb_${k}">${lab}</span><span class="fb">${FERR.map(([f,n,h])=>`<button type="button" data-f="${f}" aria-label="${n.replace(/ \(.*/,'')}" title="${n}" aria-pressed="false">${h}</button>`).join('')}</span></div><div class="ed${semFmt(V[k])?'':' vz'}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="lb_${k}" data-v="${k}" data-ph="${esc(PH[k]||'')}" style="height:${(r*1.5+1.4).toFixed(1)}em">${paraHtml(V[k])}</div></div>`;
+function ler(ed){const ls=[[]];let ini=false,quebrar=false;const nova=()=>{if(quebrar){ls.push([]);quebrar=false}ini=true},alinha=n=>{while(!bloco(n))n=n.parentNode;const a=getComputedStyle(n).textAlign;ls[ls.length-1].a=/center/.test(a)?CENTRO:/right|end/.test(a)?DIREITA:a=='justify'?JUST:''},bloco=n=>n==ed||/^(DIV|P|LI|UL|OL|H\d)$/.test(n.nodeName);
  const ultimo=n=>{while(n!=ed&&!bloco(n)){if(n.nextSibling)return false;n=n.parentNode}return true};
- (function anda(n){for(const c of n.childNodes){if(c.nodeType==3){if(!c.data)continue;nova();const e=getComputedStyle(c.parentNode),b=+e.fontWeight>=600?1:0,i=e.fontStyle!='normal'?1:0;c.data.replace(/\u00a0/g,' ').split('\n').forEach((t,x)=>{if(x)ls.push([]);if(t)ls[ls.length-1].push({t,b,i})})}
+ (function anda(n){for(const c of n.childNodes){if(c.nodeType==3){if(!c.data)continue;nova();const e=getComputedStyle(c.parentNode),b=+e.fontWeight>=600?1:0,i=e.fontStyle!='normal'?1:0;c.data.replace(/\u00a0/g,' ').split('\n').forEach((t,x)=>{if(x)ls.push([]);alinha(c.parentNode);if(t)ls[ls.length-1].push({t,b,i})})}
   else if(c.nodeName=='BR'){nova();if(!ultimo(c))ls.push([])}else if(bloco(c)){if(ini)quebrar=true;anda(c);if(ini)quebrar=true}else anda(c)}})(ed);
- return ls.map(l=>{let b=0,i=0,o='';for(const q of [...l,{t:'',b:0,i:0}]){if(q.b!=b){o+=NEG;b=q.b}if(q.i!=i){o+=ITA;i=q.i}o+=q.t}return o}).join('\n')}
+ return ls.map(l=>{let b=0,i=0,o='';for(const q of [...l,{t:'',b:0,i:0}]){if(q.b!=b){o+=NEG;b=q.b}if(q.i!=i){o+=ITA;i=q.i}o+=q.t}return o?(l.a||'')+o:o}).join('\n')}
 let faixa=null;const editor=n=>(n?.nodeType==3?n.parentNode:n)?.closest?.('.ed');
-document.addEventListener('selectionchange',()=>{const s=getSelection(),e=s.rangeCount&&editor(s.anchorNode);if(e)faixa=s.getRangeAt(0).cloneRange();document.querySelectorAll('.fb button').forEach(b=>b.setAttribute('aria-pressed',!!e&&b.closest('.lb').nextElementSibling==e&&document.queryCommandState(b.dataset.f)))});
+document.addEventListener('selectionchange',()=>{const s=getSelection(),e=s.rangeCount&&editor(s.anchorNode);if(e)faixa=s.getRangeAt(0).cloneRange();document.querySelectorAll('.fb button').forEach(b=>b.setAttribute('aria-pressed',!!e&&b.closest('.lb').nextElementSibling==e&&(b.dataset.f=='justifyLeft'?!['justifyCenter','justifyRight','justifyFull'].some(c=>document.queryCommandState(c)):document.queryCommandState(b.dataset.f))))});
 const focar=e=>{e.focus();if(faixa&&editor(faixa.startContainer)==e){const s=getSelection();s.removeAllRanges();s.addRange(faixa)}};
 function formatar(b){const e=b.closest('.lb').nextElementSibling;if(document.activeElement!=e)focar(e);document.execCommand('styleWithCSS',false,false);document.execCommand(b.dataset.f)}
 $('#fm').addEventListener('mousedown',e=>{if(e.target.closest('[data-f]'))e.preventDefault()});
-$('#fm').addEventListener('beforeinput',e=>{if(!editor(e.target))return;if(/^format(?!Bold|Italic)/.test(e.inputType)||e.inputType=='insertFromDrop')e.preventDefault()});
+$('#fm').addEventListener('beforeinput',e=>{if(!editor(e.target))return;if(/^format(?!Bold|Italic|Justify)/.test(e.inputType)||e.inputType=='insertFromDrop')e.preventDefault()});
 $('#fm').addEventListener('paste',e=>{if(!editor(e.target))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain').replace(/\r/g,''))});
 const chk=(k,on,txt)=>`<label class="ck"><input type="checkbox" data-k="${esc(k)}" ${on?'checked':''}>${txt}</label>`;
 function grupos(gs){return '<div class="gr">'+gs.map(([g,it],i)=>`<section><div class="h"><h2>${g}</h2><button class="lk" type="button" data-g="${i}" aria-label="Marcar ou desmarcar todos: ${g}">todos</button></div>${it.map(e=>{const a=[].concat(e);return chk(a[0],M.has(a[0]),`<span>${a[0]}${a[1]?`<small>${a.slice(1).join(' ')}</small>`:''}</span>`)+(LADO.has(a[0])?`<div class="ct" role="group" aria-label="Lado: ${a[0]}">${[['D','direito'],['E','esquerdo']].map(([l,t])=>chk(a[0]+'|'+l,M.has(a[0]+'|'+l),t)).join('')}</div>`:'')+(CONTR.has(a[0])?`<div class="ct" role="group" aria-label="Contraste: ${a[0]}">${CTS.map(c=>chk(a[0]+' - '+c,M.has(a[0]+' - '+c),c)).join('')}</div>`:'')}).join('')}</section>`).join('')+'</div>'}
